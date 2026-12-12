@@ -1,12 +1,15 @@
-import { useState, useMemo } from 'react';
+'use client';
 
 import { ImageOff } from 'lucide-react';
+import { useState, useMemo } from 'react';
+
 import { resolveContentUrl } from '@/shared/util/content-url';
 
 interface ImageBlockProps {
   src: string;
   alt?: string;
   baseUrl?: string;
+  inline?: boolean;
 }
 
 /**
@@ -17,7 +20,7 @@ interface ImageBlockProps {
  * - 다크모드 및 접근성 지원
  * - 상대 경로 이미지를 baseUrl 기준으로 절대 경로로 변환
  */
-export default function ImageBlock({ src, alt, baseUrl }: ImageBlockProps) {
+export default function ImageBlock({ src, alt, baseUrl, inline = false }: ImageBlockProps) {
   const [hasError, setHasError] = useState(false);
 
   const resolvedSrc = useMemo(() => resolveContentUrl(src, baseUrl), [src, baseUrl]);
@@ -25,6 +28,22 @@ export default function ImageBlock({ src, alt, baseUrl }: ImageBlockProps) {
   const handleError = () => {
     setHasError(true);
   };
+
+  if (inline) {
+    return !resolvedSrc || hasError ? (
+      <span role="img" aria-label={alt || '이미지를 불러올 수 없습니다'}>
+        {alt || '이미지를 불러올 수 없습니다'}
+      </span>
+    ) : (
+      <img
+        src={resolvedSrc}
+        alt={alt || ''}
+        loading="lazy"
+        onError={handleError}
+        className="inline max-w-full h-auto rounded-md border border-rule"
+      />
+    );
+  }
 
   if (!resolvedSrc || hasError) {
     return (

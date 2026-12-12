@@ -1,31 +1,33 @@
-import { fetchTextWithLimit, MAX_REMOTE_CONTENT_BYTES } from '@/shared/util/fetch-limited';
-import { FrontmatterSchema, Frontmatter } from '../model/model.schema';
+import { getSource, POST_ROOT } from '@/shared/util/content-source';
+
+import { FrontmatterSchema, type Frontmatter } from '../model/frontmatter.schema';
 import { buildMarkdownUrl } from './markdown-path';
 import { parseMarkdownSource } from './parse-markdown';
 
 // partial(): about 페이지(README)처럼 frontmatter 일부 필드가 없는 파일도 지원
 export type MarkdownFrontmatter = Partial<Frontmatter>;
 
-export interface MarkdownElement {
+export interface ParsedMarkdown {
   frontmatter: MarkdownFrontmatter;
   content: string;
   source: string;
 }
 
-export async function getMarkdown(path: string, baseUrl?: string): Promise<MarkdownElement> {
-  const baseURL = baseUrl || import.meta.env.VITE_GIT_RAW_URL;
-  const markdownUrl = buildMarkdownUrl(path, baseURL);
+export class MarkdownNotFoundError extends Error {
+  override name = 'MarkdownNotFoundError';
+}
 
-  let response = await fetchTextWithLimit(markdownUrl, MAX_REMOTE_CONTENT_BYTES);
+export async function getMarkdown(path: string, baseUrl = POST_ROOT): Promise<ParsedMarkdown> {
+  const markdownUrl = buildMarkdownUrl(path, baseUrl);
+
+  let response = await getSource(markdownUrl);
 
   // .mdx 요청 실패 시 .md 확장자로 재시도
   if (response.status === 404 && markdownUrl.endsWith('.mdx')) {
-    response = await fetchTextWithLimit(
-      markdownUrl.replace(/\.mdx$/, '.md'),
-      MAX_REMOTE_CONTENT_BYTES
-    );
+    response = await getSource(markdownUrl.replace(/\.mdx$/, '.md'));
   }
 
+  if (response.status === 404) throw new MarkdownNotFoundError();
   if (response.status !== 200) {
     throw new Error('Failed to fetch posts');
   }

@@ -1,22 +1,29 @@
-import { useEffect } from 'react';
+'use client';
+
+import { createContext, useContext, useMemo } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import { i18next } from './config';
-import { useLocaleStore } from './store';
-import { LocaleType } from './types';
+import { createLocaleInstance } from './config';
+import type { LocaleType } from './types';
 
-interface LocaleProviderProps {
-  locale: LocaleType;
-  children: React.ReactNode;
+const LocaleContext = createContext<LocaleType>('ko');
+
+export function useLocale() {
+  return useContext(LocaleContext);
 }
 
-export function LocaleProvider({ locale, children }: LocaleProviderProps) {
-  const setLocale = useLocaleStore((state) => state.setLocale);
+export function LocaleProvider({
+  locale,
+  children,
+}: {
+  locale: LocaleType;
+  children: React.ReactNode;
+}) {
+  const i18next = useMemo(() => createLocaleInstance(locale), [locale]);
 
-  useEffect(() => {
-    setLocale(locale);
-    i18next.changeLanguage(locale);
-  }, [locale, setLocale]);
-
-  return <I18nextProvider i18n={i18next}>{children}</I18nextProvider>;
+  return (
+    <LocaleContext value={locale}>
+      <I18nextProvider i18n={i18next}>{children}</I18nextProvider>
+    </LocaleContext>
+  );
 }

@@ -4,8 +4,8 @@ AI 에이전트는 문서의 과거 설명보다 현재 소스, `package.json`, 
 
 ## 현재 기준
 
-- React 19, TanStack Router, Vite 8, TypeScript
-- Tailwind CSS 4, i18next, Zustand
+- React 19, Next.js 16 App Router, TypeScript
+- Tailwind CSS 4, i18next (요청별 인스턴스)
 - `react-markdown` 기반 비실행 Markdown 렌더링
 - Vitest 단위·통합 테스트와 Playwright 브라우저 테스트
 - `app → features → entities → shared` 레이어 방향

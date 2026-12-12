@@ -1,6 +1,9 @@
 import { hasAsciiControlCharacter } from '@/shared/util/text-security';
 
+// Length limits apply to decoded UTF-16 characters, independent of URL encoding.
 const MAX_MARKDOWN_PATH_LENGTH = 512;
+// One UTF-16 code unit needs at most 9 percent-encoded ASCII characters.
+const MAX_ENCODED_MARKDOWN_PATH_LENGTH = MAX_MARKDOWN_PATH_LENGTH * 9;
 const MAX_MARKDOWN_PATH_SEGMENTS = 20;
 const MAX_MARKDOWN_SEGMENT_LENGTH = 160;
 
@@ -19,6 +22,7 @@ function assertSafePathSegment(segment: string): void {
     segment === '.' ||
     segment === '..' ||
     /[\\?#]/u.test(segment) ||
+    /%[0-9a-f]{2}/iu.test(segment) ||
     hasAsciiControlCharacter(segment)
   ) {
     throw new Error('Invalid Markdown path segment');
@@ -26,12 +30,20 @@ function assertSafePathSegment(segment: string): void {
 }
 
 export function normalizeMarkdownPath(path: string): string {
-  if (typeof path !== 'string' || path.length === 0 || path.length > MAX_MARKDOWN_PATH_LENGTH) {
+  if (
+    typeof path !== 'string' ||
+    path.length === 0 ||
+    path.length > MAX_ENCODED_MARKDOWN_PATH_LENGTH
+  ) {
     throw new Error('Invalid Markdown path');
   }
 
   const decodedPath = decodePathOnce(path);
-  if (decodedPath.startsWith('/') || decodedPath.endsWith('/')) {
+  if (
+    decodedPath.length > MAX_MARKDOWN_PATH_LENGTH ||
+    decodedPath.startsWith('/') ||
+    decodedPath.endsWith('/')
+  ) {
     throw new Error('Invalid Markdown path');
   }
 

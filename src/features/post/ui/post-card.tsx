@@ -1,37 +1,32 @@
-import { format, isValid } from 'date-fns';
+import Link from 'next/link';
 
-import Link from '@/shared/components/ui/link';
-import { LocaleType } from '@/shared/locale/types';
-
-import type { Frontmatter } from '@/entities/markdown/model/model.schema';
+import type { Frontmatter } from '@/entities/markdown/model/frontmatter.schema';
+import MarkdownSkeleton from '@/shared/components/ui/markdown-skeleton';
+import type { LocaleType } from '@/shared/locale/types';
+import { postHref } from '@/shared/util/build-meta';
+import { postDate } from '@/shared/util/post-date';
 
 interface PostCardProps extends Frontmatter {
   locale: LocaleType;
-  /** 목록에서의 순번 (1부터 시작) */
-  index: number;
 }
 
-/**
- * TOC(목차) 형태의 포스트 행 컴포넌트.
- * 번호 · 제목 · 날짜를 한 행에 표시한다.
- */
-export default function PostCard({ title, path, createdAt, locale, index }: PostCardProps) {
-  const date = createdAt instanceof Date ? createdAt : new Date(createdAt as string);
-  const formattedDate = isValid(date) ? format(date, 'yyyy.MM') : '-';
-  const href = `/${locale}/posts/${path.join('/')}`;
-  const num = String(index).padStart(2, '0');
-
+export default function PostCard({ title, path, createdAt, locale }: PostCardProps) {
   return (
-    <li className="py-5">
-      <div className="flex items-start justify-between gap-5">
-        <span className="mt-1.5 min-w-9 shrink-0 text-[11px] text-ink3 tabular-nums">{num}</span>
-        <Link href={href} className="group block min-w-0 flex-1">
-          <span className="text-[16px] leading-[1.45] font-semibold text-ink transition-colors group-hover:text-ink2">
-            {title}
-          </span>
-        </Link>
-        <time className="text-[11px] text-ink3 shrink-0 tabular-nums">{formattedDate}</time>
-      </div>
+    <li className="flex flex-col-reverse items-start gap-0.5 pt-4 pb-2 min-[521px]:flex-row min-[521px]:items-baseline min-[521px]:justify-between min-[521px]:gap-5 min-[521px]:py-3.5">
+      <Link
+        href={postHref(locale, path)}
+        prefetch={false}
+        className="focus-ring block min-h-11 max-w-full min-w-0 content-center wrap-anywhere text-[17px] leading-[1.55] font-semibold tracking-tight text-ink underline-offset-4 hover:underline min-[521px]:text-lg"
+      >
+        {title}
+        <MarkdownSkeleton />
+      </Link>
+      <time
+        className="shrink-0 text-xs text-ink3 tabular-nums min-[521px]:text-[13px]"
+        dateTime={createdAt.toISOString()}
+      >
+        {postDate(createdAt, 'month')}
+      </time>
     </li>
   );
 }

@@ -11,7 +11,7 @@ export interface ErrorPageProps {
 }
 
 // 각 에러 코드별 기본 메시지
-const defaultMessages = {
+const DEFAULT_MESSAGES = {
   404: {
     title: 'Page Not Found',
     description: "The page you're looking for doesn't exist or has been moved.",
@@ -46,9 +46,9 @@ export function ErrorPage({ statusCode, title, description, onRetry, onGoHome }:
   };
 
   // title과 description 우선순위: props > i18n > 기본값
-  const displayTitle = title || t(i18nKeys[statusCode].title, defaultMessages[statusCode].title);
+  const displayTitle = title || t(i18nKeys[statusCode].title, DEFAULT_MESSAGES[statusCode].title);
   const displayDescription =
-    description || t(i18nKeys[statusCode].description, defaultMessages[statusCode].description);
+    description || t(i18nKeys[statusCode].description, DEFAULT_MESSAGES[statusCode].description);
 
   return (
     <div

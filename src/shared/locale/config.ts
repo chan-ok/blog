@@ -1,28 +1,17 @@
-import { createInstance, type i18n } from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import { createInstance } from 'i18next';
 
-import ja from './locales/ja.json';
-import ko from './locales/ko.json';
-import { TranslationResourceSchema } from './schema';
+import { RESOURCES } from './resources';
+import type { LocaleType } from './types';
 
-export const resources = {
-  ko: TranslationResourceSchema.parse(ko),
-  ja: TranslationResourceSchema.parse(ja),
-} as const;
-
-const i18next: i18n = createInstance();
-
-i18next.use(initReactI18next).init({
-  resources: {
-    ko: { translation: resources.ko },
-    ja: { translation: resources.ja },
-  },
-  lng: 'ko',
-  fallbackLng: 'ko',
-  supportedLngs: ['ko', 'ja'],
-  interpolation: {
-    escapeValue: false,
-  },
-});
-
-export { i18next };
+// 서버 렌더링 중 다른 요청이 같은 인스턴스의 언어를 바꾸지 않도록 격리한다.
+export function createLocaleInstance(locale: LocaleType) {
+  const instance = createInstance();
+  void instance.init({
+    resources: { [locale]: { translation: RESOURCES[locale] } },
+    lng: locale,
+    fallbackLng: false,
+    initAsync: false,
+    interpolation: { escapeValue: false },
+  });
+  return instance;
+}

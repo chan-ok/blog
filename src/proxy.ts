@@ -1,0 +1,27 @@
+import { NextResponse, type NextRequest } from 'next/server';
+
+export function proxy(request: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
+  const dev = process.env.NODE_ENV === 'development';
+  const policy = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
+    "img-src 'self' data: https://raw.githubusercontent.com https://skillicons.dev",
+    `connect-src 'self'${dev ? ' ws: wss:' : ''}`,
+    ...(dev ? [] : ['upgrade-insecure-requests']),
+  ].join('; ');
+  // 같은 정책을 서버 렌더러와 브라우저에 전달해야 부트스트랩 스크립트가 실행된다.
+  const headers = new Headers(request.headers);
+  headers.set('Content-Security-Policy', policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set('Content-Security-Policy', policy);
+  return response;
+}
+
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|image/|icon/).*)'] };
