@@ -15,8 +15,9 @@
 
 ### 지시사항
 
-- **변수/함수명**: 영어 (camelCase, PascalCase)
-- **타입명**: 영어 (PascalCase)
+- **변수/함수명**: 영어 camelCase
+- **컴포넌트/타입명**: 영어 PascalCase
+- **모듈 설정·제한값·정적 맵**: 영어 UPPER_SNAKE_CASE. Schema·Route·함수 const 예외와 import 규칙은 [code-style.md](./code-style.md)를 따릅니다.
 
 ## 예제
 

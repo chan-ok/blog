@@ -66,4 +66,12 @@ describe('getMarkdown security boundaries', () => {
 
     await expect(getMarkdown('ko/post.mdx', 'https://example.com')).rejects.toThrow(/size limit/i);
   });
+  it('distinguishes an absent document from an unavailable upstream', async () => {
+    mockMarkdownResponse('', 404);
+    await expect(getMarkdown('ko/absent.md')).rejects.toMatchObject({
+      name: 'MarkdownNotFoundError',
+    });
+    mockMarkdownResponse('', 503);
+    await expect(getMarkdown('ko/down.md')).rejects.toThrow(/Failed to fetch/);
+  });
 });

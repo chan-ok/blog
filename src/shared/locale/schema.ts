@@ -17,11 +17,8 @@ export const TranslationResourceSchema = z
       .strict(),
     about: z
       .object({
-        label: TranslationStringSchema,
         greeting: TranslationStringSchema,
         introduction: TranslationStringSchema,
-        viewWork: TranslationStringSchema,
-        readMore: TranslationStringSchema,
         profileAlt: TranslationStringSchema,
         loading: TranslationStringSchema,
       })
@@ -33,6 +30,14 @@ export const TranslationResourceSchema = z
         readMore: TranslationStringSchema,
         loading: TranslationStringSchema,
         tableOfContents: TranslationStringSchema,
+      })
+      .strict(),
+    mermaid: z
+      .object({
+        loading: TranslationStringSchema,
+        errorTitle: TranslationStringSchema,
+        errorDescription: TranslationStringSchema,
+        showSource: TranslationStringSchema,
       })
       .strict(),
     error: z

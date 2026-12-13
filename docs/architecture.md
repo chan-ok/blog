@@ -7,9 +7,11 @@
 ```text
 src/
 ├── app/
-│   ├── main.tsx
+│   ├── [locale]/
+│   │   ├── about/
+│   │   └── posts/[...slug]/
 │   ├── globals.css
-│   └── routes/
+│   └── components/
 ├── entities/
 │   └── markdown/
 ├── features/
@@ -17,7 +19,6 @@ src/
 └── shared/
     ├── components/
     ├── locale/
-    ├── types/
     └── util/
 ```
 
@@ -27,27 +28,29 @@ src/
 app → features → entities → shared
 ```
 
-- `app`: 앱 진입점, 파일 기반 라우트, 페이지 조합
+- `app`: 앱 진입점, 파일 기반 라우트, 페이지 조합, URL을 사용하는 Header·언어 전환
 - `features`: 포스트 카드, 목록, 목차, 공개성 정책 같은 사용자 기능
 - `entities`: Markdown 데이터 모델, 경로·frontmatter 파싱, 렌더링
-- `shared`: 제한된 원격 fetch, 레이아웃, 로케일, 범용 UI와 유틸
+- `shared`: 제한된 원격 fetch, 범용 Footer·UI, 전달받은 로케일 제공과 유틸
 
 모든 레이어는 필요한 하위 레이어를 건너뛰어 직접 사용할 수 있지만 상위 레이어를 import할 수 없습니다. 세부 규칙은 [architecture-rules.md](./architecture-rules.md)에 있습니다.
 
 ## 라우팅과 데이터 로딩
 
-TanStack Router가 `src/app/routes`를 파일 기반 라우트로 사용합니다.
+Next.js App Router는 `src/app/[locale]`를 공통 루트 레이아웃으로 사용합니다.
 
 | 경로               | 역할                             |
 | ------------------ | -------------------------------- |
 | `/`                | `/ko`로 이동                     |
-| `/$locale`         | 공통 Header·Footer와 로케일 제공 |
-| `/$locale/`        | 소개 블록과 최근 포스트 4개      |
-| `/$locale/about`   | 외부 프로필 README 렌더링        |
-| `/$locale/posts`   | 포스트 목록                      |
-| `/$locale/posts/*` | 포스트 상세, 목차, 메타데이터    |
+| `/[locale]`         | 공통 Header·Footer와 로케일 제공 |
+| `/[locale]/`        | 소개 블록과 최근 포스트 4개      |
+| `/[locale]/about`   | 외부 프로필 README 렌더링        |
+| `/[locale]/posts`   | 포스트 목록                      |
+| `/[locale]/posts/[...slug]` | 포스트 상세, 목차, 메타데이터    |
 
-지원 로케일은 `ko`, `ja`입니다. 유효하지 않은 로케일과 프로덕션 비공개 상세 경로는 404로 처리합니다. 라우트 loader가 데이터를 가져오고 React `Suspense`와 `use()`가 비동기 화면을 구성합니다.
+지원 로케일은 `ko`, `ja`입니다. URL의 로케일이 기준이며 중복 쿼리와 해시를 유지해 언어를 바꿉니다. i18next 인스턴스를 요청 간 공유하지 않습니다. 알 수 없는 경로와 프로덕션에서 숨긴 글은 404입니다.
+
+서버 컴포넌트가 페이지와 메타데이터를 만들고, 목록은 Suspense로 제공합니다. `getPost`를 요청 범위로 메모하여 본문과 메타데이터에 같은 공개 정책을 적용합니다. 본문은 서버에서 Markdown으로 변환하고, 목차, 코드 복사, Mermaid는 클라이언트에서 처리합니다. `useLinkStatus`는 페이지 이동 시 대기 상태를 표시합니다. 요청 실패 시 재시도 버튼으로 문서를 다시 요청합니다.
 
 ## 콘텐츠 리포지터리
 
@@ -56,7 +59,7 @@ TanStack Router가 `src/app/routes`를 파일 기반 라우트로 사용합니�
 - [`blog`](https://github.com/chan-ok/blog): UI, 라우팅, 렌더링, 공개성 정책
 - [`blog-content`](https://github.com/chan-ok/blog-content): 로케일별 포스트와 `index.json`
 
-홈과 목록은 `VITE_GIT_RAW_URL`을 기준으로 `/<locale>/index.json`을 가져옵니다. 상세 페이지는 GitHub Raw의 `blog-content/main`을 사용하며, About 페이지는 별도 프로필 리포지터리의 로케일 README를 사용합니다.
+`src/shared/util/content-source.ts`가 `blog-content/main`의 목록과 글, `chan-ok/main`의 `README.ko.md`와 `README.ja.md`를 읽습니다. `fetch` 자체는 `no-store`로 스트림을 제한하고, `unstable_cache`에 URL별 응답(200 또는 404)만 300초 보관합니다. 만료 후 첫 방문은 이전 내용을 받을 수 있습니다. 요청별 CSP nonce 때문에 전체 HTML은 캐시하지 않습니다.
 
 ## Markdown 파이프라인
 
@@ -66,7 +69,7 @@ TanStack Router가 `src/app/routes`를 파일 기반 라우트로 사용합니�
 라우트 경로
   → 경로 정규화·검증
   → HTTPS Raw URL 생성
-  → .mdx 요청, 실패 시 .md 재시도
+  → .mdx 요청, 404일 때만 .md 재시도
   → YAML frontmatter 파싱
   → Zod 부분 스키마 검증
   → react-markdown 렌더링
@@ -83,7 +86,7 @@ frontmatter는 YAML mapping만 허용하며 본문과 frontmatter에 크기 제�
 - INFO·WARNING·DANGER·SUCCESS callout
 - Mermaid 다이어그램
 
-Mermaid는 필요할 때 동적으로 불러오며 `securityLevel: 'strict'`로 렌더링합니다. 생성된 SVG는 DOMPurify로 정화한 뒤 삽입합니다.
+Mermaid는 필요할 때 동적으로 불러오며 `securityLevel: 'strict'`, `htmlLabels: false`를 콘텐츠가 바꾸지 못하도록 고정해 렌더링합니다. 생성된 SVG는 DOMPurify와 외부 CSS·URL 제거를 거친 뒤 삽입합니다.
 
 ## 포스트 공개성
 
@@ -98,7 +101,7 @@ Mermaid는 필요할 때 동적으로 불러오며 `securityLevel: 'strict'`로 
 
 ## 빌드와 배포
 
-Vite 설정은 TanStack Router 코드 분할, React Compiler, Tailwind CSS, 이미지 최적화를 적용합니다. React, TanStack, Markdown, highlight, i18n 등 큰 의존성은 빌드 청크로 나눕니다. Netlify는 `pnpm build` 결과인 `dist`를 배포하고 SPA fallback redirect를 사용합니다.
+Netlify는 `pnpm build`와 `.next`를 사용합니다. Next.js 어댑터가 서버 렌더링과 데이터 캐시를 담당하므로 SPA 리다이렉트나 정적 내보내기를 설정하지 마세요. 배포 전 사이트의 빌드 설정과 리다이렉트를 확인하세요.
 
 ## 관련 문서
 

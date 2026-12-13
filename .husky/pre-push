@@ -1,7 +1,8 @@
 set -e
 
-echo "▶ [1/5] typecheck"; pnpm typecheck
-echo "▶ [2/5] lint";      pnpm lint:error
-echo "▶ [3/5] test";      pnpm test:once
-echo "▶ [4/5] audit";     pnpm audit --audit-level=low
-echo "▶ [5/5] build";     pnpm build
+echo "▶ [1/6] typecheck"; pnpm typecheck
+echo "▶ [2/6] lint";      pnpm lint:error
+echo "▶ [3/6] format";    pnpm format:check
+echo "▶ [4/6] test";      pnpm test:once
+echo "▶ [5/6] audit";     pnpm audit --audit-level=low
+echo "▶ [6/6] build";     pnpm build

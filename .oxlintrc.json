@@ -9,7 +9,6 @@
     "react",
     "react-perf",
     "import",
-    "promise",
     "vitest"
   ],
   "categories": {
@@ -27,9 +26,9 @@
     "node_modules",
     ".cache",
     ".husky",
-    ".tanstack",
     ".pnpm-store",
     ".vscode",
-    "src/app/routeTree.gen.ts"
+    ".next",
+    "next-env.d.ts"
   ]
 }

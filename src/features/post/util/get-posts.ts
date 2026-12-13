@@ -1,77 +1,49 @@
 import { compareDesc } from 'date-fns';
 
-import { PostIndexSchema } from '@/entities/markdown/model/model.schema';
+import { PostIndexSchema } from '@/entities/markdown/model/frontmatter.schema';
 import { buildMarkdownUrl } from '@/entities/markdown/util/markdown-path';
-import { fetchTextWithLimit, MAX_REMOTE_CONTENT_BYTES } from '@/shared/util/fetch-limited';
-import { GetPostsProps, PagingPosts } from '../model/post.schema';
+import { getSource, POST_ROOT } from '@/shared/util/content-source';
 import { resolveContentUrl } from '@/shared/util/content-url';
+
+import type { GetPostsOptions, PaginatedPosts } from '../model/post.types';
 import { isPostVisible } from './post-visibility';
 
-export async function getPosts(props: GetPostsProps): Promise<PagingPosts> {
+export async function getPosts(props: GetPostsOptions): Promise<PaginatedPosts> {
   const { locale, page = 0, size = 10 } = props;
 
-  // Vite 환경 변수 사용
-  const baseURL = import.meta.env.VITE_GIT_RAW_URL;
+  const indexUrl = buildMarkdownUrl(`${locale}/index.json`, POST_ROOT);
+  const response = await getSource(indexUrl);
 
-  if (!baseURL) {
-    console.error('VITE_GIT_RAW_URL is not defined');
-    return {
-      posts: [],
-      total: 0,
-      page,
-      size,
-    };
+  if (response.status !== 200) {
+    throw new Error('Failed to fetch posts');
   }
 
-  try {
-    const indexUrl = buildMarkdownUrl(`${locale}/index.json`, baseURL);
-    const response = await fetchTextWithLimit(indexUrl, MAX_REMOTE_CONTENT_BYTES);
-
-    if (response.status !== 200) {
-      console.error('Failed to fetch posts');
-      return {
-        posts: [],
-        total: 0,
-        page,
-        size,
-      };
-    }
-
-    if (!response.text) {
-      throw new Error('Failed to fetch posts: empty response');
-    }
-
-    const posts = PostIndexSchema.parse(JSON.parse(response.text));
-    const filteredPosts = posts
-      .map((post) => ({
-        ...post,
-        thumbnail: post.thumbnail ? resolveContentUrl(post.thumbnail, baseURL) : undefined,
-      }))
-      .toSorted((a, b) => compareDesc(a.createdAt, b.createdAt))
-      .filter((post) =>
-        isPostVisible(post, {
-          isProduction: import.meta.env.PROD,
-          surface: 'list',
-        })
-      );
-
-    const startIndex = page * size;
-    const endIndex = Math.min(startIndex + size, filteredPosts.length);
-    const paginatedPosts = filteredPosts.slice(startIndex, endIndex);
-
-    return {
-      posts: paginatedPosts,
-      total: filteredPosts.length,
-      page,
-      size,
-    };
-  } catch (error) {
-    console.error('Failed to fetch posts:', error);
-    return {
-      posts: [],
-      total: 0,
-      page,
-      size,
-    };
+  if (!response.text) {
+    throw new Error('Failed to fetch posts: empty response');
   }
+
+  const posts = PostIndexSchema.parse(JSON.parse(response.text));
+  const filteredPosts = posts
+    .map((post) => ({
+      ...post,
+      thumbnail: post.thumbnail ? resolveContentUrl(post.thumbnail, POST_ROOT) : undefined,
+    }))
+    .toSorted((a, b) => compareDesc(a.createdAt, b.createdAt))
+    .filter((post) =>
+      isPostVisible(post, {
+        isProduction: process.env.NODE_ENV === 'production',
+        surface: 'list',
+      })
+    );
+
+  const startIndex = page * size;
+  const endIndex = Math.min(startIndex + size, filteredPosts.length);
+  const paginatedPosts = filteredPosts.slice(startIndex, endIndex);
+
+  return {
+    posts: paginatedPosts,
+    total: filteredPosts.length,
+    page,
+    size,
+  };
 }

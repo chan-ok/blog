@@ -2,23 +2,20 @@
   "nav": {
     "home": "홈",
     "about": "소개",
-    "posts": "포스트",
+    "posts": "글 목록",
     "primaryLabel": "주요 네비게이션",
     "changeLanguage": "언어 변경"
   },
   "about": {
-    "label": "소개",
-    "greeting": "안녕하세요.",
-    "introduction": "손쉬운 정답보다 오래 붙드는 질문을, 그럴듯함보다 사람에게 깊이 닿는 가치를 선택합니다.",
-    "viewWork": "포스트 보기",
-    "readMore": "자세히 보기",
+    "greeting": "안녕하세요. 김찬호입니다.",
+    "introduction": "일본에서 웹 개발자로 일하고 있습니다.\n개발하면서 겪은 시행착오와 그때의 생각을 기록합니다.",
     "profileAlt": "찬호 프로필 사진",
     "loading": "소개를 불러오는 중"
   },
   "post": {
     "recentPosts": "최근 포스트",
-    "noPosts": "포스트가 없습니다. 콘텐츠 저장소를 확인해주세요.",
-    "readMore": "더 보기",
+    "noPosts": "포스트가 없습니다.",
+    "readMore": "전체 보기",
     "loading": "포스트를 불러오는 중",
     "tableOfContents": "목차"
   },
@@ -31,5 +28,11 @@
     "serverErrorDesc": "예기치 않은 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
     "goHome": "홈으로 돌아가기",
     "retry": "다시 시도"
+  },
+  "mermaid": {
+    "loading": "다이어그램을 불러오는 중",
+    "errorTitle": "다이어그램 오류",
+    "errorDescription": "다이어그램을 표시할 수 없습니다. 소스 코드를 확인해주세요.",
+    "showSource": "소스 코드 보기"
   }
 }

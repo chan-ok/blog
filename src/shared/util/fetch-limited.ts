@@ -81,6 +81,7 @@ export async function fetchTextWithLimit(
   const timeout = setTimeout(() => controller.abort(), REMOTE_REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
+      cache: 'no-store',
       credentials: 'omit',
       redirect: 'error',
       referrerPolicy: 'no-referrer',

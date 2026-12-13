@@ -12,7 +12,7 @@ export type ButtonProps = BaseButtonProps & {
   shape?: ButtonShape;
 };
 
-const baseStyles = [
+const BASE_STYLES = [
   'inline-flex items-center justify-center',
   'gap-2',
   'px-4 py-2',
@@ -24,7 +24,7 @@ const baseStyles = [
   'rounded-md',
 ];
 
-const variantStyles: Record<ButtonVariant, Record<ButtonShape, string[]>> = {
+const VARIANT_STYLES: Record<ButtonVariant, Record<ButtonShape, string[]>> = {
   primary: {
     fill: [
       'bg-accent text-bg',
@@ -78,7 +78,7 @@ export default function Button({
   // link variant ignores shape prop (Requirements 2.4)
   const effectiveShape = variant === 'link' ? 'fill' : shape;
 
-  const buttonClassName = clsx(baseStyles, variantStyles[variant][effectiveShape], className);
+  const buttonClassName = clsx(BASE_STYLES, VARIANT_STYLES[variant][effectiveShape], className);
 
   return (
     <BaseButton className={buttonClassName} nativeButton {...props}>

@@ -21,7 +21,7 @@ app → features → entities → shared
 
 ```typescript
 import { fetchTextWithLimit } from '@/shared/util/fetch-limited';
-import MDComponent from '@/entities/markdown';
+import { MarkdownContent } from '@/entities/markdown';
 ```
 
 같은 feature나 entity 내부의 가까운 모듈은 상대 경로를 사용할 수 있습니다.
@@ -34,7 +34,8 @@ import { isPostVisible } from './post-visibility';
 
 ## 배치 기준
 
-- 라우트 loader, head, 페이지 조합은 `src/app/routes`에 둡니다.
+- 라우트와 generateMetadata, 페이지 조합은 `src/app/[locale]`에 둡니다.
+- 앱 URL과 로케일 경로를 사용하는 Header·언어 전환은 `src/app/components`에 둡니다. shared provider는 전달받은 로케일과 i18next 동기화만 담당합니다.
 - 포스트 공개성·목록·목차처럼 사용자 기능은 `src/features/post`에 둡니다.
 - Markdown 형식 자체의 파싱·렌더링은 `src/entities/markdown`에 둡니다.
 - 특정 도메인을 모르는 공통 코드는 `src/shared`에 둡니다.
