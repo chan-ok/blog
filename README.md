@@ -128,9 +128,9 @@ HTML은 요청마다 렌더링합니다. 원문은 300초 후 첫 요청부터 �
 
 각 환경은 표에 지정된 브랜치만 허용합니다. 환경별 `CLOUDFLARE_ACCOUNT_ID`와 해당 Worker 하나에만 Workers Editor 권한이 있는 `CLOUDFLARE_API_TOKEN`을 배포 단계에 전달합니다. 콘텐츠용 KV와 이메일 조회 제한도 환경별로 분리합니다.
 
-배포 직전에 브랜치의 최신 커밋과 빌드 대상 이름을 확인합니다. 검증한 빌드에서 새 Worker 버전을 만들고 태그와 커밋이 모두 일치하는 버전만 활성화합니다. 도메인과 라우트는 배포 과정에서 수정하지 않습니다. 배포 후 `pnpm test:workers`가 응답의 `X-Worker-Tag`와 한·일 페이지, 번역 전환, 404, CSP, 이메일 표시를 확인합니다. 미리보기는 `noindex`를 적용하고 운영에서는 정상 페이지의 색인 허용과 `www` 리디렉션도 검사합니다.
+배포 직전에 브랜치의 최신 커밋과 빌드 대상 이름을 확인합니다. 로컬 Workers 런타임에서 Chromium 검사를 통과한 빌드만 업로드합니다. 태그와 커밋이 일치하는 버전을 활성화하고 Cloudflare API에서 배포 ID와 트래픽 100% 할당을 확인합니다. 도메인과 라우트는 배포 과정에서 수정하지 않습니다. 배포 후 `pnpm test:workers`가 응답의 `X-Worker-Tag`와 한·일 페이지, 번역 전환, 404, CSP, 이메일 표시를 확인합니다. 미리보기는 `noindex`를 적용하고 운영에서는 정상 페이지의 색인 허용과 `www` 리디렉션도 검사합니다.
 
-[실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에서 실패한 단계를 확인하세요. 배포 후 검사 실패 시 자동 롤백은 수행하지 않습니다. [빌드와 검증 명령](./docs/commands.md#cloudflare-workers) 및 아래 복구 절차를 참고하세요.
+운영 브라우저가 Cloudflare 보안 확인 응답(403, `cf-mitigated: challenge`)을 받으면 [실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에 미완료 경고와 재검사 명령을 남깁니다. 그 밖의 응답 오류, 버전 불일치, 빌드 검사 실패는 배포 작업의 실패로 처리합니다. 배포 후 검사 실패 시 자동 롤백은 수행하지 않습니다. [빌드와 검증 명령](./docs/commands.md#cloudflare-workers) 및 아래 복구 절차를 참고하세요.
 
 ### Netlify로 복구하기
 
