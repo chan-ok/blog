@@ -4,13 +4,19 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      worker_tag:
+        description: '배포 실행 요약에 표시된 운영 Worker 태그'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 # 배포 중에는 후속 푸시가 실환경 검증을 중단하지 않도록 한다.
 concurrency:
-  group: workers-${{ github.ref }}
+  group: workers-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -20,6 +26,7 @@ env:
 
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -61,6 +68,8 @@ jobs:
   deploy:
     needs: verify
     if: github.event_name == 'push' && github.repository == 'chan-ok/blog' && github.ref == 'refs/heads/main'
+    outputs:
+      worker_tag: ${{ steps.release.outputs.worker_tag }}
     env:
       WORKER_NAME: chanho-blog-production
       WORKER_URL: https://chanho.dev
@@ -78,7 +87,6 @@ jobs:
           node-version-file: .nvmrc
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: worker-output
@@ -93,6 +101,7 @@ jobs:
           ' .cloudflare/output/v1/workers/default/worker.config.json
           echo "WORKER_TAG=${GITHUB_SHA:0:12}-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
       - name: Deploy verified output
+        id: release
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -112,15 +121,34 @@ jobs:
           ./node_modules/.bin/cf workers deployments list --worker "$WORKER_NAME" |
             jq -e --arg id "$deployment" --argjson versions "$versions" \
               '.deployments[0] | .id == $id and .versions == $versions'
-      - name: Verify deployed revision in Chromium
+          echo "worker_tag=$WORKER_TAG" >> "$GITHUB_OUTPUT"
+          echo "운영 Worker 태그 \`$WORKER_TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
+  browser:
+    needs: deploy
+    if: >-
+      !cancelled() && github.repository == 'chan-ok/blog' &&
+      (github.event_name == 'workflow_dispatch' || needs.deploy.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      WORKER_URL: https://chanho.dev
+      WORKER_TAG: ${{ inputs.worker_tag || needs.deploy.outputs.worker_tag }}
+    steps:
+      - name: Check expected Worker tag
         run: |
-          result=0
-          node tests/workers-smoke.mjs || result=$?
-          if [[ "$result" == 78 ]]; then
-            message="Cloudflare 보안 확인으로 운영 브라우저 검사를 완료하지 못했습니다. 빌드 검사와 배포 버전 확인은 통과했습니다."
-            echo "::warning::$message"
-            echo "$message" >> "$GITHUB_STEP_SUMMARY"
-            echo "WORKER_URL=$WORKER_URL WORKER_TAG=$WORKER_TAG pnpm test:workers" >> "$GITHUB_STEP_SUMMARY"
-          else
-            exit "$result"
+          if [[ ! "$WORKER_TAG" =~ ^[a-f0-9]{12}-[0-9]+-[0-9]+$ ]]; then
+            echo '::error::배포 실행 요약에서 운영 Worker 태그를 확인하세요.'
+            exit 1
           fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Verify deployed revision in Chromium
+        run: node tests/workers-smoke.mjs

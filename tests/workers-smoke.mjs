@@ -10,7 +10,6 @@ const server = local
   : null;
 const baseURL = local ? server.resolvedUrls.local[0] : process.env.WORKER_URL;
 const expectedTag = local ? undefined : process.env.WORKER_TAG;
-class CloudflareChallenge extends Error {}
 
 let browser;
 try {
@@ -29,35 +28,47 @@ try {
   const nonces = new Set();
   // 같은 시점에도 요청마다 다른 엣지에서 이전 버전이 응답할 수 있다.
   const deadline = Date.now() + 90_000;
-  async function currentResponse(path, load, tag = expectedTag) {
-    async function read() {
-      const response = await load();
-      if (
-        !local &&
-        response.status() === 403 &&
-        response.headers()['cf-mitigated'] === 'challenge'
-      ) {
-        throw new CloudflareChallenge(`Cloudflare challenged the browser at ${path}`);
+  async function navigate(path, redirect) {
+    for (;;) {
+      const response = await page.goto(path);
+      assert.ok(response, path);
+      const headers = response.headers();
+      if (headers['cf-mitigated'] === 'challenge') {
+        throw new Error(`Cloudflare challenged ${response.url()} (Ray ID ${headers['cf-ray']})`);
       }
-      return response;
-    }
-    let response = await read();
-    while (tag && response.headers()['x-worker-tag'] !== tag) {
-      if (Date.now() >= deadline) assert.fail(`${path} did not serve Worker version ${tag}`);
+
+      const workerResponses = [response];
+      if (redirect) {
+        // Chromium이 이동을 마친 뒤 첫 응답의 상태와 Location도 확인한다.
+        const request = response.request().redirectedFrom();
+        assert.ok(request, `Missing redirect from ${path}`);
+        assert.equal(request.url(), new URL(path, baseURL).href);
+        const first = await request.response();
+        assert.equal(first.status(), redirect.status, path);
+        assert.equal(first.headers().location, redirect.location, path);
+        assert.equal(response.url(), new URL(redirect.location, baseURL).href);
+        assert.equal(response.status(), 200, path);
+        // Worker는 www의 301을 버전 헤더 추가 전에 반환한다.
+        if (path === '/') workerResponses.push(first);
+      }
+
+      if (
+        !expectedTag ||
+        workerResponses.every((r) => r.headers()['x-worker-tag'] === expectedTag)
+      ) {
+        if (redirect) console.log(redirect.status, path, '→', redirect.location);
+        return response;
+      }
+      if (Date.now() >= deadline)
+        assert.fail(`${path} did not serve Worker version ${expectedTag}`);
       await delay(3000);
-      response = await read();
     }
-    return response;
   }
 
-  const root = await currentResponse('/', () =>
-    page.request.get('/', { maxRedirects: 0, timeout: 10_000 })
-  );
-  assert.equal(root.status(), 307);
-  assert.equal(root.headers().location, '/ko');
+  await navigate('/', { status: 307, location: '/ko' });
 
   async function check(path, status = 200) {
-    const response = await currentResponse(path, () => page.goto(path));
+    const response = await navigate(path);
     assert.equal(response.status(), status, path);
     const headers = response.headers();
     if (status === 200) assert.doesNotMatch(headers['x-robots-tag'] ?? '', /noindex/i);
@@ -87,13 +98,10 @@ try {
   }
 
   if (!local) {
-    const www = await currentResponse(
-      'www',
-      () => page.request.get('https://www.chanho.dev/ja/posts?from=www', { maxRedirects: 0 }),
-      null
-    );
-    assert.equal(www.status(), 301);
-    assert.equal(www.headers().location, 'https://chanho.dev/ja/posts?from=www');
+    await navigate('https://www.chanho.dev/ja/posts?from=www', {
+      status: 301,
+      location: 'https://chanho.dev/ja/posts?from=www',
+    });
   }
   const home = await check('/ko');
   await page.locator('footer button').first().click();
@@ -119,10 +127,6 @@ try {
   await page.waitForURL(status === 404 ? '/ja/posts' : translated);
   assert.deepEqual(errors, []);
   console.log('Workers smoke checks passed');
-} catch (error) {
-  if (!(error instanceof CloudflareChallenge)) throw error;
-  console.error(error.message);
-  process.exitCode = 78;
 } finally {
   await browser?.close();
   await server?.close();
