@@ -74,7 +74,7 @@ WORKER_URL=https://chanho.dev WORKER_TAG="$WORKER_TAG" pnpm test:workers --heade
 gh workflow run cloudflare-workers.yml --ref main -f worker_tag="$WORKER_TAG"
 ```
 
-GitHub Actions는 빌드와 배포를 Ubuntu에서 실행하고 운영 브라우저 검사만 macOS에서 Chromium 창을 열어 실행합니다. 창을 열 수 없는 로컬 환경에서는 `--headed`를 생략할 수 있습니다.
+GitHub Actions는 빌드와 배포를 Ubuntu에서 실행하고 운영 브라우저 검사는 Windows에서 Chromium 창을 열어 실행합니다. 창을 열 수 없는 로컬 환경에서는 `--headed`를 생략할 수 있습니다.
 
 PR은 CI 내부에서 검증하고, 운영 변경은 `main`에 푸시되면 GitHub Actions가 배포합니다. 운영 도메인과 복구 방법은 [운영 도메인과 롤백](../README.md#운영-도메인과-롤백)을 참고하세요.
 
