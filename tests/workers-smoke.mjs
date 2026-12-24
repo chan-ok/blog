@@ -19,23 +19,29 @@ try {
     if (message.text().startsWith('CSP violation')) errors.push(message.text());
   });
   const nonces = new Set();
-  // 배포가 전파되는 동안 이전 버전이나 일시적인 404가 응답할 수 있다.
+  // 같은 시점에도 요청마다 다른 엣지에서 이전 버전이 응답할 수 있다.
   const deadline = Date.now() + 90_000;
-  const getRoot = () => page.request.get('/', { maxRedirects: 0, timeout: 10_000 });
-  let root = await getRoot();
-  while (expectedTag && root.headers()['x-worker-tag'] !== expectedTag) {
-    if (Date.now() >= deadline) assert.fail(`Worker version ${expectedTag} is not live`);
-    await delay(3000);
-    root = await getRoot();
+  async function currentResponse(path, load) {
+    let response = await load();
+    while (expectedTag && response.headers()['x-worker-tag'] !== expectedTag) {
+      if (Date.now() >= deadline)
+        assert.fail(`${path} did not serve Worker version ${expectedTag}`);
+      await delay(3000);
+      response = await load();
+    }
+    return response;
   }
+
+  const root = await currentResponse('/', () =>
+    page.request.get('/', { maxRedirects: 0, timeout: 10_000 })
+  );
   assert.equal(root.status(), 307);
   assert.equal(root.headers().location, '/ko');
 
   async function check(path, status = 200) {
-    const response = await page.goto(path);
+    const response = await currentResponse(path, () => page.goto(path));
     assert.equal(response.status(), status, path);
     const headers = response.headers();
-    if (expectedTag) assert.equal(headers['x-worker-tag'], expectedTag, path);
     assert.equal(headers['x-robots-tag'], 'noindex');
     const nonce = headers['content-security-policy']?.match(/'nonce-([^']+)'/)?.[1];
     assert.ok(nonce && !nonces.has(nonce), path);

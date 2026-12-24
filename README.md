@@ -129,9 +129,9 @@ Worker는 원격 콘텐츠 캐시에 KV를 사용합니다. 이메일 조회는 
 
 ### GitHub Actions 자동 배포
 
-[Workers 워크플로](./.github/workflows/cloudflare-workers.yml)는 `main`, `develop`, `feature/cloudflare-workers` 대상 PR에서 린트, 포맷, 타입 검사, 단위 테스트, Next.js 빌드와 브라우저 테스트, Workers 빌드와 배포 사전 검사를 실행합니다. PR에서는 배포하지 않습니다.
+[Workers 워크플로](./.github/workflows/cloudflare-workers.yml)는 `main`, `develop`, `feature/cloudflare-workers` 대상 PR에서 린트, 포맷, 타입 검사, 단위 테스트, 의존성 보안 감사, Next.js 빌드와 브라우저 테스트, Workers 빌드와 배포 사전 검사를 실행합니다. PR에서는 배포하지 않습니다.
 
-`chan-ok/blog`의 `feature/cloudflare-workers`에 푸시하면 같은 검사를 통과한 빌드 결과를 `chanho-blog-preview`에 배포합니다. 배포 직전에 브랜치의 최신 커밋과 대상 Worker를 확인합니다. 배포 후에는 응답의 `X-Worker-Tag`가 이번 실행의 태그와 일치할 때까지 최대 90초간 기다린 뒤 `pnpm test:workers`를 실행합니다.
+`chan-ok/blog`의 `feature/cloudflare-workers`에 푸시하면 같은 검사를 통과한 빌드 결과를 `chanho-blog-preview`에 배포합니다. 배포 직전에 브랜치의 최신 커밋과 대상 Worker를 확인합니다. 배포 후 `pnpm test:workers`가 각 페이지의 `X-Worker-Tag`를 확인합니다. 이전 버전이 응답하면 검사를 시작한 시점부터 최대 90초 동안 재시도합니다.
 
 GitHub의 `cloudflare-preview` 환경에는 배포 브랜치로 `feature/cloudflare-workers`만 허용합니다. 환경 비밀값 `CLOUDFLARE_ACCOUNT_ID`와 `CLOUDFLARE_API_TOKEN`은 배포 명령에만 전달합니다. 토큰을 교체할 때는 `chanho-blog-preview`에만 Workers Editor 권한을 부여합니다. 기존 `CONTACT_EMAIL`은 Cloudflare에 보관합니다.
 
