@@ -28,11 +28,13 @@ export function proxy(request: NextRequest) {
   // 전역 404는 [locale] 레이아웃 밖에서 렌더링되므로 URL로 결정한 언어를 전달한다.
   headers.set('x-blog-locale', localeFromPath(request.nextUrl.pathname) ?? 'ko');
   // 지원하지 않는 언어 경로도 언어 레이아웃 안의 404 화면과 404 상태 코드로 응답한다.
-  const response = shouldRewriteUnsupportedLocale(request.nextUrl.pathname)
-    ? NextResponse.rewrite(new URL(UNSUPPORTED_LOCALE_REWRITE, request.url), {
-        request: { headers },
-      })
-    : NextResponse.next({ request: { headers } });
+  const response =
+    request.nextUrl.pathname !== '/api/contact/email' &&
+    shouldRewriteUnsupportedLocale(request.nextUrl.pathname)
+      ? NextResponse.rewrite(new URL(UNSUPPORTED_LOCALE_REWRITE, request.url), {
+          request: { headers },
+        })
+      : NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);
   return response;
 }

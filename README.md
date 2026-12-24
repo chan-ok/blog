@@ -44,6 +44,10 @@ pnpm dev
 
 기본 개발 주소는 `http://localhost:3000`입니다. 자세한 절차는 [개발 가이드](./docs/development.md)를 참고하세요.
 
+### 하단 이메일 연락처
+
+로컬에서는 `.env.local`에 `CONTACT_EMAIL=hello@example.org`처럼 수신 주소를 설정하고 서버를 재시작합니다. Netlify에서는 운영 배포의 Functions에서 읽을 수 있도록 설정하고 다시 배포합니다. `NEXT_PUBLIC_` 접두사는 사용하지 않습니다. 주소가 없거나 유효하지 않으면 버튼을 숨깁니다.
+
 ## 명령어
 
 ```bash

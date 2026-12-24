@@ -51,6 +51,12 @@ Mermaid만 렌더링 결과 SVG를 `dangerouslySetInnerHTML`로 삽입합니다.
 
 Netlify 프로젝트 설정의 **Developer settings → Continuous deployment → Collaboration tools**에서 [Netlify Drawer](https://docs.netlify.com/deploy/review-deploys/netlify-drawer-for-feedback/troubleshoot-the-netlify-drawer/)를 Deploy Preview에 대해 끕니다. 이 설정은 프로젝트에 저장되므로 새 사이트를 만들면 다시 확인하세요. Drawer가 삽입하는 `/.netlify/scripts/cdp`에는 요청별 nonce가 없습니다. CSP를 완화하지 말고 미리보기 응답에 이 스크립트가 없으며 각 `script`의 nonce가 응답 헤더와 일치하는지 확인하세요.
 
+## 이메일 주소 노출 범위
+
+하단의 주소 보기 버튼을 누를 때만 같은 출처의 `POST /api/contact/email`에서 `CONTACT_EMAIL`을 읽습니다. 주소를 초기 HTML, RSC 또는 클라이언트 번들에 포함하지 않습니다. 응답은 `private, no-store`이며 Netlify Edge Function이 IP와 도메인별로 60초에 5회까지 허용합니다. 다른 배포 환경에서는 별도의 요청 제한을 설정해야 합니다.
+
+이 방식은 단순 수집을 줄이지만 인증을 제공하지 않습니다. 요청을 재현하는 프로그램은 주소를 받을 수 있고 과거 커밋의 주소도 그대로 남습니다. 개인 주소 노출을 피하려면 공개용 별칭을 사용하세요.
+
 ## 포스트 공개 정책
 
 프로덕션에서는 `published: true`이고 `test`, `draft` 태그가 없는 포스트만 목록과 상세에서 보입니다. 개발 상세는 미발행 콘텐츠 미리보기를 허용합니다.

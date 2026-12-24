@@ -48,6 +48,17 @@ export const TranslationResourceSchema = z
         showSource: TranslationStringSchema,
       })
       .strict(),
+    contact: z
+      .object({
+        reveal: TranslationStringSchema,
+        loading: TranslationStringSchema,
+        copy: TranslationStringSchema,
+        copied: TranslationStringSchema,
+        failed: TranslationStringSchema,
+        limited: TranslationStringSchema,
+        copyFailed: TranslationStringSchema,
+      })
+      .strict(),
     error: z
       .object({
         notFound: TranslationStringSchema,
