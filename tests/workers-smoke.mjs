@@ -21,7 +21,10 @@ function assertNoChallenge(response) {
 let browser;
 try {
   console.log('Launching Chromium', expectedTag ?? baseURL);
-  browser = await chromium.launch({ timeout: 45_000 });
+  browser = await chromium.launch({
+    headless: !process.argv.includes('--headed'),
+    timeout: 45_000,
+  });
   const page = await browser.newPage({ baseURL });
   page.setDefaultTimeout(20_000);
   const errors = [];

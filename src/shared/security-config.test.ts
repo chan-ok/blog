@@ -47,7 +47,7 @@ describe('deployment security configuration', () => {
     expect(browser.steps.at(-1)).toEqual({
       name: expect.any(String),
       'timeout-minutes': 4,
-      run: 'node tests/workers-smoke.mjs',
+      run: 'node tests/workers-smoke.mjs --headed',
     });
   });
 

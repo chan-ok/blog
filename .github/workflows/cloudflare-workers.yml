@@ -149,7 +149,7 @@ jobs:
           node-version-file: .nvmrc
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install chromium
+      - run: pnpm exec playwright install chromium --no-shell
       - name: Verify deployed revision in Chromium
         timeout-minutes: 4
-        run: node tests/workers-smoke.mjs
+        run: node tests/workers-smoke.mjs --headed
