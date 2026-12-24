@@ -37,7 +37,7 @@ Mermaid만 렌더링 결과 SVG를 `dangerouslySetInnerHTML`로 삽입합니다.
 
 ## 배포 보안 헤더
 
-`next.config.ts`에서 HSTS, COOP, Permissions Policy, Referrer Policy, MIME sniffing 방지, framing 방지 헤더를 적용합니다. `src/proxy.ts`가 각 페이지 요청과 응답에 동일한 CSP를 설정하고 `connection()`으로 HTML을 동적으로 생성합니다. Netlify에 별도의 정적 CSP를 추가하지 마세요. CDN이 직접 제공하는 정적 파일(`/_next/static/*`, `/image/*`, `/icon/*`)에는 `headers()`가 적용되지 않으므로 `netlify.toml`에서 같은 보안 헤더(CSP 제외)를 해당 경로에만 붙입니다. Workers의 `/_next/static/*` 응답에는 `public/_headers`가 적용됩니다. 보안 헤더를 바꾸면 각 배포 설정도 함께 확인하세요.
+`next.config.ts`에서 HSTS, COOP, Permissions Policy, Referrer Policy, MIME sniffing 방지, framing 방지 헤더를 적용합니다. `src/proxy.ts`가 각 페이지 요청과 응답에 동일한 CSP를 설정하고 `connection()`으로 HTML을 동적으로 생성합니다. Workers Static Assets가 직접 응답하는 `/_next/static/*`에는 `public/_headers`에서 같은 보안 헤더를 적용합니다. 요청마다 달라지는 CSP는 HTML 응답에서만 설정합니다.
 
 - 요청별 nonce와 `strict-dynamic`으로 스크립트 허용. `unsafe-eval`은 개발 서버에서만 허용
 - Zod는 객체 스키마를 만들 때 `Function('')`을 시험 실행해 이 CSP에 걸리므로, 클라이언트 컴포넌트가 불러오는 모듈에서는 import 금지
@@ -47,13 +47,13 @@ Mermaid만 렌더링 결과 SVG를 `dangerouslySetInnerHTML`로 삽입합니다.
 
 콘텐츠나 이미지 호스트를 바꾸면 URL 검증과 CSP 허용 목록을 함께 변경해야 합니다. Mermaid SVG와 현재 컴포넌트의 인라인 스타일 때문에 `style-src 'unsafe-inline'`이 남아 있으며, 새 인라인 스크립트까지 허용하는 근거가 아닙니다. 이를 제거하려면 Mermaid 출력과 인라인 style 속성을 먼저 대체하고 브라우저 회귀 테스트를 통과시켜야 합니다.
 
-### Netlify 미리보기
+### Workers 배포 권한
 
-Netlify 프로젝트 설정의 **Developer settings → Continuous deployment → Collaboration tools**에서 [Netlify Drawer](https://docs.netlify.com/deploy/review-deploys/netlify-drawer-for-feedback/troubleshoot-the-netlify-drawer/)를 Deploy Preview에 대해 끕니다. 이 설정은 프로젝트에 저장되므로 새 사이트를 만들면 다시 확인하세요. Drawer가 삽입하는 `/.netlify/scripts/cdp`에는 요청별 nonce가 없습니다. CSP를 완화하지 말고 미리보기 응답에 이 스크립트가 없으며 각 `script`의 nonce가 응답 헤더와 일치하는지 확인하세요.
+모든 PR에서 CI 내부의 workerd와 테스트용 이메일 주소로 브라우저 검사를 실행합니다. PR에는 배포 토큰을 전달하지 않습니다. 운영 배포는 `main` 푸시에서만 실행하고 `chanho-blog-production` 한 곳으로 제한합니다. 공개 `workers.dev` 주소와 버전별 URL은 비활성화합니다.
 
 ## 이메일 주소 노출 범위
 
-하단의 주소 보기 버튼을 누를 때만 같은 출처의 `POST /api/contact/email`에서 `CONTACT_EMAIL`을 읽습니다. 주소를 초기 HTML, RSC 또는 클라이언트 번들에 포함하지 않습니다. 응답은 `private, no-store`이며 Workers는 IP 기준으로 60초에 5회를 목표로 요청을 제한합니다. 운영과 미리보기의 카운터는 분리합니다. 복구용 Netlify에서는 Edge Function이 IP와 도메인별로 제한합니다.
+하단의 주소 보기 버튼을 누를 때만 같은 출처의 `POST /api/contact/email`에서 `CONTACT_EMAIL`을 읽습니다. 주소를 초기 HTML, RSC 또는 클라이언트 번들에 포함하지 않습니다. 응답은 `private, no-store`이며 Workers는 IP 기준으로 60초에 5회를 목표로 요청을 제한합니다.
 
 이 방식은 단순 수집을 줄이지만 인증을 제공하지 않습니다. 요청을 재현하는 프로그램은 주소를 받을 수 있고 과거 커밋의 주소도 그대로 남습니다. 개인 주소 노출을 피하려면 공개용 별칭을 사용하세요.
 

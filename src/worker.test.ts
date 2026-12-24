@@ -27,7 +27,6 @@ it('redirects www to the fixed HTTPS origin without losing the path or query', a
 
 it.each([
   ['chanho.dev', null],
-  ['chanho-blog-preview.example.workers.dev', 'noindex'],
   ['chanho-blog-production.example.workers.dev', 'noindex'],
 ])('sets the indexing policy and version header on %s', async (host, robots) => {
   const response = await worker.fetch(new Request('https://' + host + '/ko'), env, {});

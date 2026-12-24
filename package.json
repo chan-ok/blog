@@ -25,8 +25,7 @@
     "test:workers": "node tests/workers-smoke.mjs",
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
-    "start:vinext": "vite preview",
-    "deploy:vinext": "pnpm build:vinext && cf deploy --prebuilt"
+    "start:vinext": "vite preview"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
