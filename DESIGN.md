@@ -82,7 +82,7 @@ Tailwind v4 토큰은 `src/app/globals.css`의 CSS custom properties를 기준�
 
 | Token        |                     Size | Weight | Line Height | Use                     |
 | ------------ | -----------------------: | -----: | ----------: | ----------------------- |
-| `display-lg` | `clamp(35px, 4vw, 50px)` |  `600` |      `1.15` | 홈 소개 제목            |
+| `display-lg` |            `20px / 24px` |  `600` |       `1.5` | 홈 소개 제목            |
 | `display-md` |                   `32px` |  `700` |      `1.25` | 포스트 상세 제목        |
 | `title-lg`   |                   `24px` |  `700` |      `1.35` | 섹션 제목               |
 | `title-md`   |                   `20px` |  `700` |      `1.45` | Markdown h2, 목록 제목  |
@@ -98,7 +98,7 @@ Tailwind v4 토큰은 `src/app/globals.css`의 CSS custom properties를 기준�
 - 본문은 line-height `1.9-2.1`을 유지한다.
 - section label은 uppercase, letter-spacing `0.14em-0.22em` 범위만 사용한다.
 - 본문 문단 폭은 포스트 상세 기준 `620px` 전후로 제한한다.
-- hero-scale 타입은 홈 첫 화면과 페이지 대표 제목에만 사용한다.
+- 홈 인사말은 본문보다 한 단계만 크게 표시하고, 화면 너비에 따라 계속 키우지 않는다.
 - 버튼, 토글, compact nav 내부에서는 작은 크기와 안정적인 line-height를 사용한다.
 
 ## 4. Layout Principles
@@ -107,9 +107,9 @@ Tailwind v4 토큰은 `src/app/globals.css`의 CSS custom properties를 기준�
 
 | Area                     |          Max Width |
 | ------------------------ | -----------------: |
-| Masthead/nav inner       |           `1152px` |
-| Home editorial intro     |           `1152px` |
-| Post list                |           `1152px` |
+| Masthead/nav inner       |            `720px` |
+| Home editorial intro     |            `720px` |
+| Post list                |            `720px` |
 | Post reading column      |            `620px` |
 | Code/table overflow area | `min(100%, 760px)` |
 
@@ -132,7 +132,7 @@ Tailwind v4 토큰은 `src/app/globals.css`의 CSS custom properties를 기준�
 - 홈 소개는 반응형 2열, 최근 포스트는 그 아래 단일 column으로 둔다. 다른 페이지 섹션은 full-width band 또는 단일 column을 기본으로 한다.
 - 반복 항목만 card로 취급한다. page section을 floating card처럼 만들지 않는다.
 - 카드 안에 카드를 중첩하지 않는다.
-- mobile에서는 좌우 padding `20px-24px`, desktop에서는 `32px-80px` 범위로 둔다.
+- 공통 열의 최대 폭은 `720px`이며 좌우에 최소 `clamp(1rem, 6vw, 4rem)`의 여백을 둔다.
 - 화면 상단에는 브랜드 마스트헤드, navigation, 읽기 흐름이 명확히 보여야 한다.
 
 ## 5. Component Styling
@@ -147,17 +147,15 @@ Tailwind v4 토큰은 `src/app/globals.css`의 CSS custom properties를 기준�
 
 ### Navigation
 
-- nav item은 `14px` sans label로 구성한다.
-- active 상태는 `--ink` 배경 + `--bg` 텍스트 또는 neutral `--accent` underline 중 하나만 사용한다.
-- hover는 배경 반전이나 neutral underline처럼 즉시 이해되는 효과를 사용한다.
-- 토글 버튼은 아이콘 중심으로 두고, label을 화면에 길게 노출하지 않는다.
+- 브랜드로 홈에 돌아간다. 오른쪽에는 글 목록, 소개, 전환할 언어를 텍스트로 표시한다.
+- 활성 링크와 hover는 밑줄로 구분한다. 언어 전환 시 현재 경로, 쿼리, 해시를 보존한다.
 
 ### Home Introduction
 
-- 모바일·태블릿에서는 프로필 이미지를 왼쪽, 소개 문구를 오른쪽에 둔 compact 2열을 사용한다.
+- 화면 크기에 관계없이 작은 원형 프로필 링크를 왼쪽, 인사말과 소개를 오른쪽에 둔다.
 - 프로필 이미지는 정사각 비율과 명시적인 width/height를 유지해 로딩 중 layout shift를 막는다.
-- 데스크탑에서는 소개 문구를 왼쪽, 프로필 이미지를 오른쪽으로 재배치한다.
-- 최근 포스트는 소개 블록 내부에 끼우지 않고, 구분선 아래의 다음 section으로 배치한다.
+- 프로필을 누르면 소개로 이동한다. 별도의 소개 라벨이나 버튼 묶음을 두지 않는다.
+- 바로 아래에 최근 포스트와 전체 보기 링크를 나란히 배치한다.
 
 ### Buttons
 
@@ -178,9 +176,8 @@ Rules:
 
 목차형 목록을 기본으로 한다.
 
-- 번호: `caption`, `--ink3`, tabular 느낌.
-- 제목: `title-sm`, `--ink`, hover underline.
-- 태그/날짜: `caption`, `--ink3`.
+- 홈과 목록에서 동일한 행을 사용한다. 순번 없이 제목과 날짜만 표시한다.
+- 제목은 `17px / 18px`, `--ink`, hover underline. 날짜는 `12px / 13px`, `--ink3`, tabular-nums.
 - 행 구분선: `1px solid var(--rule)`.
 - 이미지를 기본 목록 카드에 넣지 않는다.
 
@@ -237,18 +234,16 @@ Rules:
 
 ### Breakpoints
 
-| Range          | Behavior                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| `< 640px`      | 홈 소개를 작은 정사각 이미지 왼쪽·문구 오른쪽의 compact 2열로 유지하고, 최근 포스트는 하단에 배치 |
-| `640px-1023px` | 같은 2열 구조에서 이미지와 column 간격을 넓히고, 최근 포스트는 별도 하단 section으로 유지         |
-| `>= 1024px`    | 소개 문구 왼쪽·큰 이미지 오른쪽의 `1.2fr / 0.8fr` 2열로 전환                                      |
-| `>= 1280px`    | post detail에서 TOC side rail 허용                                                                |
+| Range       | Behavior                                                                 |
+| ----------- | ------------------------------------------------------------------------ |
+| `<= 520px`  | 프로필 폭 `clamp(62px, 19vw, 88px)`. 날짜를 글 제목 위에 표시한다.       |
+| `>= 521px`  | 프로필 폭 `108px`. 제목 오른쪽에 날짜를 표시한다.                        |
+| `>= 1280px` | 포스트 상세에서 목차를 본문 옆에 표시한다.                               |
 
 ### Mobile Rules
 
-- 터치 타깃은 최소 `40px`, 권장 `44px`.
-- 주요 nav link는 `768px` 미만에서 숨기고 브랜드 홈 링크와 언어 토글을 유지한다.
-- 홈 프로필 이미지는 `clamp(6rem, 28vw, 12rem)`로 제한해 `width: 100%`로 과도하게 커지지 않게 한다.
+- 주요 링크와 언어 전환은 `44px` 이상 터치 영역을 확보한다.
+- 모바일에서도 내비게이션을 숨기지 않는다.
 - 홈 이미지와 소개 문구는 모바일·태블릿에서도 같은 행에 두고, 최근 포스트는 소개 section 다음 흐름에 둔다.
 - 제목은 viewport width 기반으로 무작정 키우지 않는다.
 - 긴 단어, URL, code는 overflow-wrap 또는 scroll container로 처리한다.

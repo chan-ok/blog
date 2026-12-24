@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-export const LocaleSchema = z.enum(['ko', 'ja']);
+import { SUPPORTED_LOCALES } from './locale-path';
+
+export const LocaleSchema = z.enum(SUPPORTED_LOCALES);
 
 const TranslationStringSchema = z.string().trim().min(1);
 
@@ -17,11 +19,8 @@ export const TranslationResourceSchema = z
       .strict(),
     about: z
       .object({
-        label: TranslationStringSchema,
         greeting: TranslationStringSchema,
         introduction: TranslationStringSchema,
-        viewWork: TranslationStringSchema,
-        readMore: TranslationStringSchema,
         profileAlt: TranslationStringSchema,
         loading: TranslationStringSchema,
       })
@@ -33,6 +32,20 @@ export const TranslationResourceSchema = z
         readMore: TranslationStringSchema,
         loading: TranslationStringSchema,
         tableOfContents: TranslationStringSchema,
+      })
+      .strict(),
+    markdown: z
+      .object({
+        imageUnavailable: TranslationStringSchema,
+        tableRegion: TranslationStringSchema,
+      })
+      .strict(),
+    mermaid: z
+      .object({
+        loading: TranslationStringSchema,
+        errorTitle: TranslationStringSchema,
+        errorDescription: TranslationStringSchema,
+        showSource: TranslationStringSchema,
       })
       .strict(),
     error: z

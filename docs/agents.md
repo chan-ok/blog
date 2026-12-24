@@ -4,8 +4,8 @@ AI 에이전트는 문서의 과거 설명보다 현재 소스, `package.json`, 
 
 ## 현재 기준
 
-- React 19, TanStack Router, Vite 8, TypeScript
-- Tailwind CSS 4, i18next, Zustand
+- React 19, Next.js 16 App Router, TypeScript
+- Tailwind CSS 4, i18next (요청별 인스턴스)
 - `react-markdown` 기반 비실행 Markdown 렌더링
 - Vitest 단위·통합 테스트와 Playwright 브라우저 테스트
 - `app → features → entities → shared` 레이어 방향
@@ -46,7 +46,7 @@ pnpm exec playwright test --config playwright.config.ts
 
 ## 보안 기준
 
-- `VITE_*`를 공개 값으로 취급합니다.
+- `NEXT_PUBLIC_*`를 공개 값으로 취급합니다.
 - 외부 Markdown 경로·URL 검증과 `skipHtml`을 우회하지 않습니다.
 - 원격 MDX를 런타임 JavaScript로 평가하지 않습니다.
 - Mermaid SVG 정화를 제거하지 않습니다.

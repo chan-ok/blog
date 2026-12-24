@@ -1,9 +1,6 @@
 allowBuilds:
-  '@parcel/watcher': false
   esbuild: true
-  netlify-cli: false
   sharp: false
-  unix-dgram: false
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - uuid@11.1.1
@@ -13,14 +10,10 @@ minimumReleaseAgeExclude:
   - '@babel/generator@8.0.0'
   - '@babel/helper-compilation-targets@8.0.0'
   - '@babel/helper-globals@8.0.0'
-  - '@babel/helper-module-imports@8.0.0'
-  - '@babel/helper-plugin-utils@8.0.1'
   - '@babel/helper-string-parser@8.0.0'
   - '@babel/helper-validator-option@8.0.0'
   - '@babel/helpers@8.0.0'
   - '@babel/parser@8.0.0'
-  - '@babel/plugin-transform-runtime@8.0.1'
-  - '@babel/runtime@8.0.0'
   - '@babel/template@8.0.0'
   - '@babel/traverse@8.0.0'
   - '@babel/types@8.0.0'
@@ -64,38 +57,33 @@ minimumReleaseAgeExclude:
   - '@oxlint/binding-win32-arm64-msvc@1.70.0'
   - '@oxlint/binding-win32-ia32-msvc@1.70.0'
   - '@oxlint/binding-win32-x64-msvc@1.70.0'
-  - '@tanstack/react-router@1.170.16'
-  - '@typescript/native-preview-darwin-arm64@7.0.0-dev.20260618.1'
-  - '@typescript/native-preview-darwin-x64@7.0.0-dev.20260618.1'
-  - '@typescript/native-preview-linux-arm64@7.0.0-dev.20260618.1'
-  - '@typescript/native-preview-linux-arm@7.0.0-dev.20260618.1'
-  - '@typescript/native-preview-linux-x64@7.0.0-dev.20260618.1'
-  - '@typescript/native-preview-win32-arm64@7.0.0-dev.20260618.1'
-  - '@typescript/native-preview-win32-x64@7.0.0-dev.20260618.1'
-  - '@typescript/native-preview@7.0.0-dev.20260618.1'
-  - '@vitest/expect@4.1.9'
-  - '@vitest/mocker@4.1.9'
-  - '@vitest/pretty-format@4.1.9'
-  - '@vitest/runner@4.1.9'
-  - '@vitest/snapshot@4.1.9'
-  - '@vitest/spy@4.1.9'
-  - '@vitest/utils@4.1.9'
   - lucide-react@1.21.0
   - oxfmt@0.55.0
   - oxlint@1.70.0
   - playwright-core@1.61.0
   - playwright@1.61.0
-  - vitest@4.1.9
-  - undici@7.28.0
 onlyBuiltDependencies:
   - esbuild
 
 overrides:
+  '@vitest/mocker@>=2.1.0 <4.1.11': ^4.1.11
+  baseline-browser-mapping@>=2.0.0 <2.11.0: ^2.11.0
+  browserslist@<=4.28.6: ^4.28.7
   diff@>=4.0.0 <4.0.4: '>=4.0.4'
   dompurify@<=3.4.11: ^3.4.12
+  dompurify@<=3.4.12: ^3.4.13
+  mermaid@>=11.0.0-alpha.1 <11.16.1: ^11.16.1
+  mermaid@>=11.5.0 <11.16.1: ^11.16.1
+  mermaid@>=11.6.0 <11.16.1: ^11.16.1
+  nanoid@<3.3.18: ^3.3.18
   postcss@<=8.5.17: ^8.5.18
-  undici@>=7.0.0 <7.28.0: ^7.28.0
-  undici@>=7.23.0 <7.28.0: ^7.28.0
+  undici@>=7.0.0 <7.30.1: ^7.30.1
   uuid@<11.1.1: ^11.1.1
   uuid@>=13.0.0 <13.0.1: ^13.0.1
-  ws@>=8.0.0 <8.20.1: ^8.20.1
+  vitest@>=2.1.0 <4.1.11: ^4.1.11
+  source-map-js@<1.2.2: ^1.2.2
+  tinypool@<2.1.2: ^2.1.2
+  katex@<0.18.2: 0.18.10
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+  parse5@>=7.0.0 <8.1.1: ^8.1.1
+  es-toolkit@>=1.26.0 <1.53.1: ^1.53.1

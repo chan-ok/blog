@@ -45,3 +45,21 @@ describe('MERMAID_CONFIG', () => {
     expect(isSafeMermaidCss('marker-end: url("#arrowhead"); fill: #fff')).toBe(true);
   });
 });
+
+it('allows inert keyframe declarations used in Mermaid generated styles', () => {
+  expect(
+    isSafeMermaidCss(
+      '@keyframes edge-animation-frame { from { stroke-dashoffset: 0; } } .node rect { fill: #eee; }'
+    )
+  ).toBe(true);
+});
+
+it.each([
+  '@keyframes unsafe { from { fill: url(https://attacker.example/pixel); } }',
+  '@keyframes safe { from { opacity: 1; } } @import "https://attacker.example/style.css";',
+  '@font-face { font-family: remote; src: url(https://attacker.example/font); }',
+  '@supports (display: block) { .node { fill: #fff; } }',
+  '@keyframes-unknown foo { from { opacity: 0; } }',
+])('rejects external CSS and unsupported at-rules beside keyframes: %s', (css) => {
+  expect(isSafeMermaidCss(css)).toBe(false);
+});

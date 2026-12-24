@@ -1,22 +1,21 @@
-import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
+import { LocaleProvider } from '@/shared/locale/provider';
 
 import AboutBlock from './about-block';
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
-
-vi.mock('@/shared/components/ui/link', () => ({
-  default: ({ children, href }: { children?: ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
+function renderAboutBlock(locale: 'ko' | 'ja' = 'ko') {
+  return renderToStaticMarkup(
+    <LocaleProvider locale={locale}>
+      <AboutBlock />
+    </LocaleProvider>
+  );
+}
 
 describe('AboutBlock', () => {
   it('reserves the profile image footprint while its skeleton is visible', () => {
-    const markup = renderToStaticMarkup(<AboutBlock />);
+    const markup = renderAboutBlock();
 
     expect(markup).toMatch(/class="[^"]*aspect-square[^"]*"/);
     expect(markup).toContain('width="591"');
@@ -25,12 +24,15 @@ describe('AboutBlock', () => {
     expect(markup).toMatch(/class="[^"]*animate-pulse[^"]*"/);
   });
 
-  it('uses a compact image-first two-column layout below the desktop breakpoint', () => {
-    const markup = renderToStaticMarkup(<AboutBlock />);
+  it('makes the portrait the only link in the introduction and sends it to the profile', () => {
+    const markup = renderAboutBlock();
 
-    expect(markup).toContain('grid-cols-[auto_minmax(0,1fr)]');
-    expect(markup).toContain('w-[clamp(6rem,28vw,12rem)]');
-    expect(markup).toMatch(/class="[^"]*order-1[^"]*lg:order-2[^"]*"/);
-    expect(markup).toMatch(/class="[^"]*order-2[^"]*lg:order-1[^"]*"/);
+    expect(markup.match(/<a /g)).toHaveLength(1);
+    expect(markup).toMatch(/<a [^>]*href="\/ko\/about"[^>]*>.*<img [^>]*alt="[^"]+"[^>]*\/><\/a>/);
+  });
+  it('renders independent Korean and Japanese profiles before hydration', () => {
+    expect(renderAboutBlock('ja')).toContain('キム・チャンホ');
+    expect(renderAboutBlock('ko')).toContain('김찬호');
+    expect(renderAboutBlock('ja')).toContain('/ja/about');
   });
 });
