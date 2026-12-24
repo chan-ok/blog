@@ -116,11 +116,12 @@ pre-commit에는 비밀정보 스캐너가 없습니다. 커밋 전 `.env*`, 토
 
 ## 배포
 
-Netlify는 `pnpm build`와 `.next`를 사용합니다. Next.js 어댑터가 서버 렌더링과 데이터 캐시를 담당하므로 SPA 리다이렉트나 정적 내보내기를 설정하지 마세요. 배포 전 사이트의 빌드 설정과 리다이렉트를 확인하세요.
+Netlify는 `pnpm build`와 `.next`를 사용하고, `netlify.toml`에 `@netlify/plugin-nextjs`(Next.js 어댑터)를 명시합니다. 어댑터가 서버 렌더링 함수, `src/proxy.ts`용 Edge Function, 데이터 캐시(Netlify Blobs)를 만들므로 SPA 리다이렉트나 정적 내보내기를 설정하지 마세요. 사이트 UI의 빌드 설정(Base directory, Publish directory, Runtime)이 `netlify.toml`과 충돌하지 않는지 확인하고, 배포 로그에서 `Using Next.js Runtime`과 `___netlify-server-handler` 생성을 확인하세요.
 
 ## 문제 해결
 
 - 포스트가 비어 있으면 원격 `index.json`과 공개 정책, 최근 5분의 서버 캐시를 확인합니다.
+- 목록이 오류 화면이면 `index.json`의 JSON 형식과 스키마, 각 `path`가 상세 경로 한도(로케일과 `.mdx`를 포함해 전체 512자·20단계, 세그먼트 160자, `%XX` 형태 문자열 금지)를 넘지 않는지 확인합니다. 검증에 실패한 응답은 캐시하지 않으므로 원격을 고친 뒤 다시 요청하면 됩니다.
 - 브라우저 테스트가 실행되지 않으면 `pnpm exec playwright install chromium` 후 다시 시도합니다.
 - 의존성 상태가 의심되면 먼저 `pnpm install --frozen-lockfile`로 lockfile과 설치 결과를 맞춥니다.
 - 다른 프로세스가 개발 포트를 사용 중이면 해당 프로세스를 확인하거나 Next.js의 `--port` 옵션으로 다른 포트를 지정합니다.

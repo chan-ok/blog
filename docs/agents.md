@@ -46,7 +46,7 @@ pnpm exec playwright test --config playwright.config.ts
 
 ## 보안 기준
 
-- `VITE_*`를 공개 값으로 취급합니다.
+- `NEXT_PUBLIC_*`를 공개 값으로 취급합니다.
 - 외부 Markdown 경로·URL 검증과 `skipHtml`을 우회하지 않습니다.
 - 원격 MDX를 런타임 JavaScript로 평가하지 않습니다.
 - Mermaid SVG 정화를 제거하지 않습니다.

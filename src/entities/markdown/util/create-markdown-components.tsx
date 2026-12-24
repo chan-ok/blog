@@ -5,6 +5,7 @@ import type { Components, ExtraProps } from 'react-markdown';
 import CodeBlock from '../ui/code-block';
 import ImageBlock from '../ui/image-block';
 import MermaidDiagram from '../ui/mermaid-diagram';
+import TableRegion from '../ui/table-region';
 
 interface HeadingProps extends React.HTMLAttributes<HTMLHeadingElement>, ExtraProps {}
 
@@ -78,12 +79,7 @@ interface TableWrapperProps extends React.HTMLAttributes<HTMLTableElement> {
 
 function TableWrapper({ children, className = '', ...rest }: TableWrapperProps) {
   return (
-    <div
-      role="region"
-      aria-label="표 영역"
-      tabIndex={0}
-      className="my-6 overflow-x-auto rounded-md border border-rule bg-bg"
-    >
+    <TableRegion>
       <table className={`min-w-full divide-y divide-rule ${className}`} {...rest}>
         {React.Children.map(children, (child) => {
           if (React.isValidElement<React.HTMLAttributes<HTMLTableSectionElement>>(child)) {
@@ -117,7 +113,7 @@ function TableWrapper({ children, className = '', ...rest }: TableWrapperProps) 
           color: var(--ink2);
         }
       `}</style>
-    </div>
+    </TableRegion>
   );
 }
 

@@ -25,10 +25,17 @@ globalThis.fetch = async (input, init) => {
   return new Response(response.body ?? '', { status: response.status ?? 200 });
 };
 
-const app = next({ dev: false, dir: process.cwd(), hostname: '127.0.0.1' });
-await app.prepare();
-const server = createServer(app.getRequestHandler());
+// proxy rewrite(/fr/about → /ko/not-found)는 rewrite URL의 origin이 Next가 아는 자기 origin과 같아야
+// 서버 안에서 처리된다. NextRequest.url은 127.0.0.1을 localhost로 바꾸므로 hostname을 127.0.0.1로 주면
+// origin이 어긋나 Next가 rewrite를 외부 프록시 요청으로 보낸다(포트까지 없으면 localhost:3000으로 가서 500).
+// `next start`처럼 hostname은 localhost로 두고, 임의 포트를 먼저 연 뒤 그 포트를 앱에 넘긴다.
+let handle;
+const server = createServer((request, response) => handle(request, response));
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
-process.send({ port: server.address().port });
+const { port } = server.address();
+const app = next({ dev: false, dir: process.cwd(), hostname: 'localhost', port });
+await app.prepare();
+handle = app.getRequestHandler();
+process.send({ port });
 process.on('disconnect', () => process.exit(0));

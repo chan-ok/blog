@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { MarkdownContent } from '@/entities/markdown';
 import PostBody from '@/features/post/ui/post-body';
 import { getPost } from '@/features/post/util/get-post';
+import { decodePostSlug, encodeSlugSegments } from '@/features/post/util/post-slug';
 import { buildPostMetadata } from '@/shared/util/build-meta';
 import { POST_ROOT } from '@/shared/util/content-source';
 import { postDate } from '@/shared/util/post-date';
@@ -11,31 +12,24 @@ import { requireLocale } from '../../locale';
 
 type PostPageProps = { params: Promise<{ locale: string; slug: string[] }> };
 
-async function readPost({ params }: PostPageProps) {
-  const { locale: raw, slug: segments } = await params;
-  const locale = requireLocale(raw);
-  // Next의 본문·메타데이터 경계에서 들어오는 인코딩된 값과 유니코드 값을 통일한다.
-  let slug: string[];
-  try {
-    slug = segments.map(decodeURIComponent);
-  } catch {
-    notFound();
-  }
-  if (
-    slug.some((segment) => !segment || segment === '.' || segment === '..' || segment.includes('/'))
-  )
-    notFound();
-  const entry = await getPost(locale, slug.map(encodeURIComponent).join('/'));
-  return { locale, slug, ...entry };
+// 두 경계 모두 페이지가 받는 인코딩 형태의 세그먼트로 호출한다. 자세한 이유는 post-slug.ts에 있다.
+async function readPost(rawLocale: string, encodedSlug: readonly string[] | null) {
+  const locale = requireLocale(rawLocale);
+  const slug = encodedSlug && decodePostSlug(encodedSlug);
+  if (!slug) notFound();
+  return { locale, slug, ...(await getPost(locale, slug)) };
 }
 
-export async function generateMetadata(props: PostPageProps) {
-  const { locale, slug, frontmatter } = await readPost(props);
-  return buildPostMetadata(locale, slug, frontmatter);
+export async function generateMetadata({ params }: PostPageProps) {
+  const { locale, slug } = await params;
+  // 메타데이터는 디코딩된 slug를 받으므로 페이지와 같은 인코딩 형태로 맞춘다.
+  const post = await readPost(locale, encodeSlugSegments(slug));
+  return buildPostMetadata(post.locale, post.slug, post.frontmatter);
 }
 
-export default async function PostPage(props: PostPageProps) {
-  const { frontmatter, content, path } = await readPost(props);
+export default async function PostPage({ params }: PostPageProps) {
+  const { locale, slug } = await params;
+  const { frontmatter, content, path } = await readPost(locale, slug);
   return (
     <div className="mx-auto max-w-155 pb-16">
       <div>

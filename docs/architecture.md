@@ -59,7 +59,7 @@ Next.js App Router는 `src/app/[locale]`를 공통 루트 레이아웃으로 사
 - [`blog`](https://github.com/chan-ok/blog): UI, 라우팅, 렌더링, 공개성 정책
 - [`blog-content`](https://github.com/chan-ok/blog-content): 로케일별 포스트와 `index.json`
 
-`src/shared/util/content-source.ts`가 `blog-content/main`의 목록과 글, `chan-ok/main`의 `README.ko.md`와 `README.ja.md`를 읽습니다. `fetch` 자체는 `no-store`로 스트림을 제한하고, `unstable_cache`에 URL별 응답(200 또는 404)만 300초 보관합니다. 만료 후 첫 방문은 이전 내용을 받을 수 있습니다. 요청별 CSP nonce 때문에 전체 HTML은 캐시하지 않습니다.
+`src/shared/util/content-source.ts`가 `blog-content/main`의 목록과 글, `chan-ok/main`의 `README.ko.md`와 `README.ja.md`를 읽습니다. `fetch` 자체는 `no-store`로 스트림을 제한하고, `unstable_cache`에는 URL별로 검증을 통과한 200 응답(목록 JSON·스키마, Markdown frontmatter)과 404만 300초 보관합니다. 검증에 실패한 200 응답은 캐시하지 않으므로 원격을 고치면 다음 요청에 바로 반영됩니다. 만료 후 첫 방문은 이전 내용을 받을 수 있습니다. 요청별 CSP nonce 때문에 전체 HTML은 캐시하지 않습니다.
 
 ## Markdown 파이프라인
 
@@ -76,6 +76,8 @@ Next.js App Router는 `src/app/[locale]`를 공통 루트 레이아웃으로 사
 ```
 
 경로 파서는 절대 경로, `.`·`..`, 제어 문자, 잘못된 인코딩, 과도한 길이를 거부합니다. 기준 URL도 자격 증명·query·fragment가 없는 HTTPS URL만 허용합니다.
+
+상세 라우트는 URL의 slug 세그먼트를 정확히 한 번만 디코딩합니다. Next.js는 페이지에는 인코딩된 세그먼트를, `generateMetadata`에는 디코딩된 세그먼트를 넘기므로 메타데이터 쪽을 페이지 형태로 다시 인코딩해 두 경로가 같은 글을 읽게 합니다. 목록 `index.json`의 `path`도 두 로케일의 상세 경로(`{locale}/{path}.mdx`)로 만들 수 있어야 통과하므로, 목록에 보이는 글은 상세에서도 열립니다.
 
 frontmatter는 YAML mapping만 허용하며 본문과 frontmatter에 크기 제한을 둡니다. `react-markdown`은 원격 MDX를 JavaScript로 평가하지 않고 raw HTML도 건너뜁니다. 현재 렌더러가 지원하는 확장은 다음과 같습니다.
 
@@ -101,7 +103,7 @@ Mermaid는 필요할 때 동적으로 불러오며 `securityLevel: 'strict'`, `h
 
 ## 빌드와 배포
 
-Netlify는 `pnpm build`와 `.next`를 사용합니다. Next.js 어댑터가 서버 렌더링과 데이터 캐시를 담당하므로 SPA 리다이렉트나 정적 내보내기를 설정하지 마세요. 배포 전 사이트의 빌드 설정과 리다이렉트를 확인하세요.
+Netlify는 `pnpm build`와 `.next`를 사용하고, `netlify.toml`에 `@netlify/plugin-nextjs`(Next.js 어댑터)를 명시합니다. 어댑터가 서버 렌더링 함수, `src/proxy.ts`용 Edge Function, 데이터 캐시(Netlify Blobs)를 만들므로 SPA 리다이렉트나 정적 내보내기를 설정하지 마세요. 사이트 UI의 빌드 설정(Base directory, Publish directory, Runtime)이 `netlify.toml`과 충돌하지 않는지 확인하고, 배포 로그에서 `Using Next.js Runtime`과 `___netlify-server-handler` 생성을 확인하세요.
 
 ## 관련 문서
 

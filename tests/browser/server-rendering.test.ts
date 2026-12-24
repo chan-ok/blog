@@ -157,3 +157,32 @@ test('locale, profile headings and private filters survive concurrent server ren
     /<h3[^>]+id="now"[\s\S]+id="previously"[\s\S]+id="exploring"/
   );
 });
+
+test('page and metadata resolve literal-percent and encoded slugs to the same post', async ({
+  site,
+  request,
+}) => {
+  site.sources({
+    'ko/100%.mdx': { body: '---\npublished: true\ntitle: Percent-Title\n---\nPercent-Body' },
+    'ko/part 1.mdx': { body: '---\npublished: true\ntitle: Space-Title\n---\nSpace-Body' },
+  });
+  for (const [path, name] of [
+    ['/ko/posts/100%25', 'Percent'],
+    ['/ko/posts/part%201', 'Space'],
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(`${name}-Body`);
+    expect(html).toContain(`${name}-Title | chanho.kim`);
+    expect(html).toContain(`https://chanho.dev${path}`);
+  }
+  // 리터럴 `%XX`가 남는 slug는 다른 글로 바꿔 읽지 않고 본문과 메타데이터 모두 404다.
+  const before = site.requests.length;
+  for (const path of ['/ko/posts/100%2525', '/ko/posts/part%25201']) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(404);
+    expect(await response.text()).not.toMatch(/(Percent|Space)-(Title|Body)/);
+  }
+  expect(site.requests.slice(before)).toEqual([]);
+});

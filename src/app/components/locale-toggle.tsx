@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 
+import { switchLocalePath } from '@/shared/locale/locale-path';
 import { useLocale } from '@/shared/locale/provider';
 
 export default function LocaleToggle() {
@@ -11,10 +12,8 @@ export default function LocaleToggle() {
   const label = target === 'ja' ? '日本語' : '한국어';
 
   function changeLocale() {
-    // 중복 쿼리 키와 해시를 그대로 두고 언어 경로만 전환한다.
-    const { pathname, search, hash } = window.location;
-    const path = pathname.replace(/^\/(ko|ja)(?=\/|$)/, `/${target}`);
-    window.location.assign(`${path}${search}${hash}`);
+    // 중복 쿼리 키와 해시를 그대로 두고 언어 세그먼트만 전환한다.
+    window.location.assign(switchLocalePath(window.location, locale, target));
   }
 
   return (

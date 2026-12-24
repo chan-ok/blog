@@ -2,27 +2,33 @@ import { compareDesc } from 'date-fns';
 
 import { PostIndexSchema } from '@/entities/markdown/model/frontmatter.schema';
 import { buildMarkdownUrl } from '@/entities/markdown/util/markdown-path';
-import { getSource, POST_ROOT } from '@/shared/util/content-source';
+import { createSourceReader, POST_ROOT } from '@/shared/util/content-source';
 import { resolveContentUrl } from '@/shared/util/content-url';
 
 import type { GetPostsOptions, PaginatedPosts } from '../model/post.types';
 import { isPostVisible } from './post-visibility';
 
+function parsePostIndex(text: string) {
+  if (!text) {
+    throw new Error('Failed to fetch posts: empty response');
+  }
+  return PostIndexSchema.parse(JSON.parse(text));
+}
+
+// JSON 문법과 스키마(상세 라우트로 열 수 있는 경로 포함)를 통과한 목록만 캐시한다.
+const readPostIndex = createSourceReader('post-index-v2', parsePostIndex);
+
 export async function getPosts(props: GetPostsOptions): Promise<PaginatedPosts> {
   const { locale, page = 0, size = 10 } = props;
 
   const indexUrl = buildMarkdownUrl(`${locale}/index.json`, POST_ROOT);
-  const response = await getSource(indexUrl);
+  const response = await readPostIndex(indexUrl);
 
   if (response.status !== 200) {
     throw new Error('Failed to fetch posts');
   }
 
-  if (!response.text) {
-    throw new Error('Failed to fetch posts: empty response');
-  }
-
-  const posts = PostIndexSchema.parse(JSON.parse(response.text));
+  const posts = parsePostIndex(response.text);
   const filteredPosts = posts
     .map((post) => ({
       ...post,

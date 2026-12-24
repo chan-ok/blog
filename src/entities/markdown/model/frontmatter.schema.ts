@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
+import { LocaleSchema } from '@/shared/locale/schema';
 import { hasAsciiControlCharacter } from '@/shared/util/text-security';
+
+import { postMarkdownPath } from '../util/markdown-path';
 
 const SafePathSegmentSchema = z
   .string()
@@ -47,4 +50,25 @@ export const FrontmatterSchema = z.object({
 });
 export type Frontmatter = z.infer<typeof FrontmatterSchema>;
 
-export const PostIndexSchema = z.array(FrontmatterSchema).max(1_000);
+// 상세 라우트는 `{locale}/{path}.mdx` 전체에 길이·단계·인코딩 제한을 적용한다.
+// 목록도 같은 함수로 검사해 목록에 보이는 글이 상세에서 404가 되지 않게 한다.
+// 목록은 언어별이지만 지원 언어 코드의 길이가 같아, 모든 언어로 검사해도 기준이 달라지지 않는다.
+function isDetailRoutePath(path: readonly string[]) {
+  return LocaleSchema.options.every((locale) => {
+    try {
+      postMarkdownPath(locale, path);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export const PostIndexSchema = z
+  .array(
+    FrontmatterSchema.refine((post) => isDetailRoutePath(post.path), {
+      message: 'Post path cannot be opened by the detail route',
+      path: ['path'],
+    })
+  )
+  .max(1_000);

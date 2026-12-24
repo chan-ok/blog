@@ -29,6 +29,10 @@
     "goHome": "홈으로 돌아가기",
     "retry": "다시 시도"
   },
+  "markdown": {
+    "imageUnavailable": "이미지를 불러올 수 없습니다",
+    "tableRegion": "표 영역"
+  },
   "mermaid": {
     "loading": "다이어그램을 불러오는 중",
     "errorTitle": "다이어그램 오류",

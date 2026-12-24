@@ -37,9 +37,10 @@ Mermaid만 렌더링 결과 SVG를 `dangerouslySetInnerHTML`로 삽입합니다.
 
 ## 배포 보안 헤더
 
-`next.config.ts`에서 HSTS, COOP, Permissions Policy, Referrer Policy, MIME sniffing 방지, framing 방지 헤더를 적용합니다. `src/proxy.ts`가 각 페이지 요청과 응답에 동일한 CSP를 설정하고 `connection()`으로 HTML을 동적으로 생성합니다. Netlify에 별도의 정적 CSP를 추가하지 마세요.
+`next.config.ts`에서 HSTS, COOP, Permissions Policy, Referrer Policy, MIME sniffing 방지, framing 방지 헤더를 적용합니다. `src/proxy.ts`가 각 페이지 요청과 응답에 동일한 CSP를 설정하고 `connection()`으로 HTML을 동적으로 생성합니다. Netlify에 별도의 정적 CSP를 추가하지 마세요. CDN이 직접 제공하는 정적 파일(`/_next/static/*`, `/image/*`, `/icon/*`)에는 `headers()`가 적용되지 않으므로 `netlify.toml`에서 같은 보안 헤더(CSP 제외)를 해당 경로에만 붙입니다. 두 곳의 값은 함께 수정하세요.
 
 - 요청별 nonce와 `strict-dynamic`으로 스크립트 허용. `unsafe-eval`은 개발 서버에서만 허용
+- Zod는 객체 스키마를 만들 때 `Function('')`을 시험 실행해 이 CSP에 걸리므로, 클라이언트 컴포넌트가 불러오는 모듈에서는 import 금지
 - 원문은 서버가 읽고, 브라우저의 운영 `connect-src`는 같은 출처만 허용
 - 이미지는 동일 출처, `data:`, `raw.githubusercontent.com`, `skillicons.dev`만 허용
 - object와 외부 frame 삽입은 차단

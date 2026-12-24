@@ -31,6 +31,19 @@ for (const path of ['/ko/about', '/ja/about', '/ko/posts', '/ko/']) {
   });
 }
 
+test('a malformed index is not cached, so retry reads the fixed upstream', async ({
+  page,
+  site,
+}) => {
+  site.sources({ 'ko/index.json': { body: '{' } });
+  await page.goto('/ko/posts');
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+  site.sources({ 'ko/index.json': { body: JSON.stringify([post]) } });
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page.getByRole('link', { name: /Recovered post/ })).toBeVisible();
+  expect(site.requests.filter((source) => source === 'ko/index.json')).toHaveLength(2);
+});
+
 test('a valid empty index is an empty success', async ({ page, site }) => {
   site.sources({ 'ko/index.json': { body: '[]' } });
   await page.goto('/ko/posts');
@@ -83,6 +96,21 @@ test('URL locale, navigation, query/hash and browser back stay synchronized', as
   await expect(trigger).toHaveText('KO');
   await expect(page.getByRole('link', { name: '紹介', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/ja\/about\?tag=a&tag=b#section$/);
+});
+
+test('an encoded locale segment keeps the path, query and hash when switching language', async ({
+  page,
+  site,
+}) => {
+  site.sources({
+    'README.ko.md': { body: '# Locale content' },
+    'README.ja.md': { body: '# Locale content' },
+  });
+  await page.goto('/%6Bo/about?tag=a&tag=b#section');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+  await page.locator('header button').click();
+  await expect(page).toHaveURL(/\/ja\/about\?tag=a&tag=b#section$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 });
 
 test('320px navigation is visible, keyboard focus is painted, and OG is PNG', async ({

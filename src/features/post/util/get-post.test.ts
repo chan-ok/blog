@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({
     throw notFoundMarker;
   },
 }));
-const loadPost = () => getPost('ko', 'visibility-test');
+const loadPost = () => getPost('ko', ['visibility-test']);
 function createMarkdown(frontmatter: MarkdownFrontmatter): ParsedMarkdown {
   return { frontmatter, content: '본문', source: '' };
 }
@@ -68,14 +68,16 @@ describe('post detail loader visibility', () => {
   });
 
   it.each([
-    '../outside',
-    '..%2F..%2Foutside',
-    '%2e%2e%2f%2e%2e%2foutside',
-    '..\\..\\outside',
-    'post?source=outside',
-    'post#outside',
-  ])('rejects an unsafe post path before fetching: %s', async (_splat) => {
-    await expect(getPost('ko', _splat)).rejects.toBe(notFoundMarker);
+    [['..', 'outside']],
+    [['..%2F..%2Foutside']],
+    [['%2e%2e%2f%2e%2e%2foutside']],
+    [['..\\..\\outside']],
+    [['post?source=outside']],
+    [['post#outside']],
+    [[]],
+    [['']],
+  ])('rejects an unsafe post path before fetching: %j', async (slug) => {
+    await expect(getPost('ko', slug)).rejects.toBe(notFoundMarker);
     expect(getMarkdown).not.toHaveBeenCalled();
   });
 });

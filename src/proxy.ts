@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import {
+  shouldRewriteUnsupportedLocale,
+  UNSUPPORTED_LOCALE_REWRITE,
+} from '@/shared/locale/locale-path';
+
 export function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const dev = process.env.NODE_ENV === 'development';
@@ -19,7 +24,12 @@ export function proxy(request: NextRequest) {
   // 같은 정책을 서버 렌더러와 브라우저에 전달해야 부트스트랩 스크립트가 실행된다.
   const headers = new Headers(request.headers);
   headers.set('Content-Security-Policy', policy);
-  const response = NextResponse.next({ request: { headers } });
+  // 지원하지 않는 언어 경로도 언어 레이아웃 안의 404 화면과 404 상태 코드로 응답한다.
+  const response = shouldRewriteUnsupportedLocale(request.nextUrl.pathname)
+    ? NextResponse.rewrite(new URL(UNSUPPORTED_LOCALE_REWRITE, request.url), {
+        request: { headers },
+      })
+    : NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);
   return response;
 }

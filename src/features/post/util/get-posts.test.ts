@@ -100,6 +100,27 @@ describe('getPosts visibility', () => {
     await expect(getPosts({ locale: 'ko' })).rejects.toThrow(/./);
   });
 
+  it.each([
+    ['a 156-character file name', ['x'.repeat(156)]],
+    ['19 path segments', [...Array<string>(18).fill('a'), 'last']],
+  ])('lists %s that the detail route can open', async (_label, path) => {
+    mockIndexResponse([createPost('Edge', { path })]);
+
+    await expect(getPosts({ locale: 'ko' })).resolves.toMatchObject({ total: 1 });
+  });
+
+  // 상세 라우트는 `{locale}/{path}.mdx` 전체에 같은 제한을 적용한다. 목록이 이를 통과시키면 링크가 404가 된다.
+  it.each([
+    ['a 157-character file name', ['x'.repeat(157)]],
+    ['20 path segments', [...Array<string>(19).fill('a'), 'last']],
+    ['a path longer than 512 characters', Array<string>(4).fill('x'.repeat(150))],
+    ['a literal percent escape', ['part%201']],
+  ])('rejects %s that the detail route cannot open', async (_label, path) => {
+    mockIndexResponse([createPost('Edge', { path })]);
+
+    await expect(getPosts({ locale: 'ko' })).rejects.toThrow(/detail route/);
+  });
+
   it.each(['http', 'network', 'json', 'empty body'])('rejects %s failure', async (failure) => {
     if (failure === 'network') vi.mocked(fetch).mockRejectedValue(new Error('network'));
     else

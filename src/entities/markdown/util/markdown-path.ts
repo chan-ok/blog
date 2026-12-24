@@ -62,6 +62,25 @@ export function normalizeMarkdownPath(path: string): string {
   return normalizedSegments.map((segment) => encodeURIComponent(segment)).join('/');
 }
 
+/**
+ * 포스트 상세 라우트가 읽는 원문 경로(`{locale}/{slug}.mdx`)를 만든다.
+ * 목록 검증도 이 함수를 써서, 목록에 보이는 글은 상세에서 같은 길이·단계 제한을 통과하게 한다.
+ */
+export function postMarkdownPath(locale: string, slug: readonly string[]): string {
+  // 빈 세그먼트 하나뿐이면 `{locale}/.mdx` 같은 숨김 파일 경로가 되므로 미리 거부한다.
+  if (slug.length === 0 || slug.some((segment) => segment.length === 0)) {
+    throw new Error('Invalid Markdown path');
+  }
+  let encodedSlug: string;
+  try {
+    encodedSlug = slug.map((segment) => encodeURIComponent(segment)).join('/');
+  } catch {
+    // 짝이 없는 서로게이트처럼 URL로 표현할 수 없는 값
+    throw new Error('Invalid Markdown path');
+  }
+  return normalizeMarkdownPath(`${locale}/${encodedSlug}.mdx`);
+}
+
 export function buildMarkdownUrl(path: string, baseUrl: string): string {
   let base: URL;
   try {
