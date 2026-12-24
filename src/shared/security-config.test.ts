@@ -46,7 +46,7 @@ describe('deployment security configuration', () => {
     expect(browser['continue-on-error']).toBeUndefined();
     expect(browser.steps.at(-1)).toEqual({
       name: expect.any(String),
-      run: 'node tests/workers-smoke.mjs',
+      run: 'xvfb-run -a node tests/workers-smoke.mjs --headed',
     });
   });
 

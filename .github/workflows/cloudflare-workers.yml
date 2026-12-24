@@ -151,4 +151,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - name: Verify deployed revision in Chromium
-        run: node tests/workers-smoke.mjs
+        run: xvfb-run -a node tests/workers-smoke.mjs --headed

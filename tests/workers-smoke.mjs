@@ -13,7 +13,7 @@ const expectedTag = local ? undefined : process.env.WORKER_TAG;
 
 let browser;
 try {
-  browser = await chromium.launch();
+  browser = await chromium.launch({ headless: !process.argv.includes('--headed') });
   const page = await browser.newPage({ baseURL });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
