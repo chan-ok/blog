@@ -129,7 +129,7 @@ jobs:
     if: >-
       !cancelled() && github.repository == 'chan-ok/blog' &&
       (github.event_name == 'workflow_dispatch' || needs.deploy.result == 'success')
-    runs-on: ubuntu-24.04
+    runs-on: macos-26
     timeout-minutes: 10
     env:
       WORKER_URL: https://chanho.dev
@@ -149,6 +149,6 @@ jobs:
           node-version-file: .nvmrc
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install chromium
       - name: Verify deployed revision in Chromium
-        run: xvfb-run -a node tests/workers-smoke.mjs --headed
+        run: node tests/workers-smoke.mjs --headed
