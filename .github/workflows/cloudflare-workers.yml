@@ -2,9 +2,8 @@ name: Cloudflare Workers
 
 on:
   pull_request:
-    branches: [main, develop, feature/cloudflare-workers]
   push:
-    branches: [main, feature/cloudflare-workers]
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,7 +17,6 @@ env:
   HUSKY: '0'
   NEXT_TELEMETRY_DISABLED: '1'
   CF_SEND_TELEMETRY: 'false'
-  WORKER_TARGET: ${{ (github.ref == 'refs/heads/main' || github.base_ref == 'main') && 'production' || 'preview' }}
 
 jobs:
   verify:
@@ -62,13 +60,12 @@ jobs:
 
   deploy:
     needs: verify
-    if: >-
-      github.event_name == 'push' && github.repository == 'chan-ok/blog' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/cloudflare-workers')
+    if: github.event_name == 'push' && github.repository == 'chan-ok/blog' && github.ref == 'refs/heads/main'
     env:
-      WORKER_URL: ${{ github.ref == 'refs/heads/main' && 'https://chanho.dev' || 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev' }}
+      WORKER_NAME: chanho-blog-production
+      WORKER_URL: https://chanho.dev
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'cloudflare-production' || 'cloudflare-preview' }}
+      name: cloudflare-production
       url: ${{ env.WORKER_URL }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -89,12 +86,11 @@ jobs:
       - name: Check branch head and deployment target
         run: |
           test "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
-          worker="chanho-blog-$WORKER_TARGET"
-          jq -e --arg worker "$worker" '
+          jq -e --arg worker "$WORKER_NAME" '
             .name == $worker and
+            .workersDev == false and .previewUrls == false and
             (.domains | length == 0) and (.triggers | length == 0)
           ' .cloudflare/output/v1/workers/default/worker.config.json
-          echo "WORKER_NAME=$worker" >> "$GITHUB_ENV"
           echo "WORKER_TAG=${GITHUB_SHA:0:12}-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
       - name: Deploy verified output
         env:
@@ -120,7 +116,7 @@ jobs:
         run: |
           result=0
           node tests/workers-smoke.mjs || result=$?
-          if [[ "$WORKER_TARGET" == production && "$result" == 78 ]]; then
+          if [[ "$result" == 78 ]]; then
             message="Cloudflare 보안 확인으로 운영 브라우저 검사를 완료하지 못했습니다. 빌드 검사와 배포 버전 확인은 통과했습니다."
             echo "::warning::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
