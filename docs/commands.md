@@ -68,7 +68,7 @@ WORKER_URL=https://chanho.dev pnpm test:workers
 
 로컬에서 이메일 표시를 확인하려면 Git에서 제외한 `.dev.vars`에 `CONTACT_EMAIL=demo@example.org`를 설정합니다. 실환경 검증에는 Chromium과 공개 한국어 글 한 편 이상이 필요합니다. `WORKER_TAG`를 지정하면 각 페이지가 해당 버전을 반환하는지 확인하며 첫 요청부터 최대 90초 동안 이전 버전 응답을 재시도합니다.
 
-운영 변경은 `main`의 GitHub Actions에서 배포합니다. 기본 설정의 `pnpm deploy:vinext`는 Cloudflare 로그인 후 미리보기 Worker를 수동 갱신하는 용도입니다. 운영 경로는 [복구 절차](../README.md#netlify로-복구하기)에 따라 별도로 관리합니다.
+운영 변경은 `main`의 GitHub Actions에서 배포합니다. 기본 설정의 `pnpm deploy:vinext`는 Cloudflare 로그인 후 미리보기 Worker를 수동 갱신하는 용도입니다. 운영 도메인과 복구 방법은 [운영 도메인과 롤백](../README.md#운영-도메인과-롤백)을 참고하세요.
 
 ## 설치와 감사
 

@@ -103,7 +103,7 @@ Mermaid는 필요할 때 동적으로 불러오며 `securityLevel: 'strict'`, `h
 
 ## 빌드와 배포
 
-Netlify는 `pnpm build`와 `.next`를 사용하고, `netlify.toml`에 `@netlify/plugin-nextjs`(Next.js 어댑터)를 명시합니다. 어댑터가 서버 렌더링 함수, `src/proxy.ts`용 Edge Function, 데이터 캐시(Netlify Blobs)를 만들므로 SPA 리다이렉트나 정적 내보내기를 설정하지 마세요. 사이트 UI의 빌드 설정(Base directory, Publish directory, Runtime)이 `netlify.toml`과 충돌하지 않는지 확인하고, 배포 로그에서 `Using Next.js Runtime`과 `___netlify-server-handler` 생성을 확인하세요.
+GitHub Actions에서 `pnpm build`로 Next.js 동작을 검증하고 `pnpm build:vinext`로 Workers용 서버와 정적 파일을 빌드합니다. `src/worker.ts`가 `www` 이동과 이메일 요청 제한을 처리하고 vinext가 App Router를 실행합니다. 원문 캐시는 환경별 KV를 사용하며, `/_next/static/*`는 Workers Static Assets가 직접 제공합니다.
 
 ## 관련 문서
 

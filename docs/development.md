@@ -116,7 +116,7 @@ pre-commit에는 비밀정보 스캐너가 없습니다. 커밋 전 `.env*`, 토
 
 ## 배포
 
-Netlify는 `pnpm build`와 `.next`를 사용하고, `netlify.toml`에 `@netlify/plugin-nextjs`(Next.js 어댑터)를 명시합니다. 어댑터가 서버 렌더링 함수, `src/proxy.ts`용 Edge Function, 데이터 캐시(Netlify Blobs)를 만들므로 SPA 리다이렉트나 정적 내보내기를 설정하지 마세요. 사이트 UI의 빌드 설정(Base directory, Publish directory, Runtime)이 `netlify.toml`과 충돌하지 않는지 확인하고, 배포 로그에서 `Using Next.js Runtime`과 `___netlify-server-handler` 생성을 확인하세요.
+[Cloudflare Workers 배포 절차](../README.md#cloudflare-workers-배포)를 따릅니다. 내부 협업자의 PR은 Actions 요약에서 전용 미리보기를 열 수 있습니다. 포크와 봇의 PR은 [로컬 Workers 실행 절차](./commands.md#cloudflare-workers)로 확인합니다. 운영 배포는 `main`에 병합하면 시작됩니다.
 
 ## 문제 해결
 

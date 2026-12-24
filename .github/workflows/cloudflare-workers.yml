@@ -18,7 +18,7 @@ env:
   HUSKY: '0'
   NEXT_TELEMETRY_DISABLED: '1'
   CF_SEND_TELEMETRY: 'false'
-  WORKER_TARGET: ${{ (github.ref == 'refs/heads/main' || github.base_ref == 'main') && 'production' || 'preview' }}
+  WORKER_TARGET: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
 
 jobs:
   verify:
@@ -41,6 +41,13 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       - run: pnpm test:browser
+      - name: Validate production configuration before merging to main
+        if: github.base_ref == 'main'
+        env:
+          WORKER_TARGET: production
+        run: |
+          pnpm build:vinext
+          pnpm exec cf workers versions create --prebuilt --dry-run
       - run: pnpm build:vinext
       - run: pnpm exec cf workers versions create --prebuilt --dry-run
       - name: Test the built Worker in local workerd
@@ -50,7 +57,7 @@ jobs:
           echo 'CONTACT_EMAIL=worker-fixture@example.org' > .dev.vars
           node tests/workers-smoke.mjs --local
       - name: Save verified Worker and assets
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: worker-output
@@ -63,18 +70,30 @@ jobs:
   deploy:
     needs: verify
     if: >-
-      github.event_name == 'push' && github.repository == 'chan-ok/blog' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/cloudflare-workers')
+      github.repository == 'chan-ok/blog' && (
+        (github.event_name == 'push' &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/cloudflare-workers')) ||
+        (github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.type == 'User' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+      )
     env:
-      WORKER_URL: ${{ github.ref == 'refs/heads/main' && 'https://chanho.dev' || 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev' }}
+      WORKER_URL: >-
+        ${{ github.event_name == 'pull_request' &&
+          format('https://pr-{0}-chanho-blog-preview.kiss-yagni-dry.workers.dev', github.event.pull_request.number) ||
+          github.ref == 'refs/heads/main' && 'https://chanho.dev' ||
+          'https://chanho-blog-preview.kiss-yagni-dry.workers.dev' }}
     environment:
       name: ${{ github.ref == 'refs/heads/main' && 'cloudflare-production' || 'cloudflare-preview' }}
       url: ${{ env.WORKER_URL }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # PR 빌드 결과만 가져오고, 배포 도구와 검증 코드는 대상 브랜치에서 읽는다.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -96,7 +115,21 @@ jobs:
           ' .cloudflare/output/v1/workers/default/worker.config.json
           echo "WORKER_NAME=$worker" >> "$GITHUB_ENV"
           echo "WORKER_TAG=${GITHUB_SHA:0:12}-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+      - name: Upload PR version without changing live traffic
+        id: pr-preview
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test "$WORKER_NAME" = chanho-blog-preview
+          printf '%s\n' '{"CONTACT_EMAIL":"worker-fixture@example.org"}' > "$RUNNER_TEMP/pr-vars.json"
+          ./node_modules/.bin/cf workers versions create --prebuilt --tag "$WORKER_TAG" \
+            --message "$GITHUB_SHA" --preview-alias "pr-$PR_NUMBER" --secrets-file "$RUNNER_TEMP/pr-vars.json"
+          echo "[PR #$PR_NUMBER 미리보기]($WORKER_URL)" >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy verified output
+        if: github.event_name == 'push'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

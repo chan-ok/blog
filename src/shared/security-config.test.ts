@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
+
+import nextConfig from '../../next.config';
 
 const projectFile = (path: string) =>
   readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -17,10 +19,24 @@ describe('deployment security configuration', () => {
     expect(projectFile('.nvmrc').trim()).toBe('24');
   });
 
-  it('publishes Next output without the SPA catch-all redirect', () => {
-    const config = projectFile('netlify.toml');
-    expect(config).toContain('publish = ".next"');
-    expect(config).not.toContain('/index.html');
+  it('applies the app security headers to immutable Worker assets', async () => {
+    const [path, ...headers] = projectFile('public/_headers').trim().split('\n');
+    expect(path).toBe('/_next/static/*');
+    const rules = await nextConfig.headers?.();
+    const appHeaders = rules?.find((rule) => rule.source === '/:path*')?.headers;
+    expect(appHeaders?.length).toBeGreaterThan(0);
+    const values = headers.map((line) => line.trim());
+    expect(values).toContain('Cache-Control: public, max-age=31536000, immutable');
+    for (const { key, value } of appHeaders ?? []) {
+      expect(values).toContain(`${key}: ${value}`);
+    }
+  });
+
+  it('uses the App Router without an SPA catch-all redirect', () => {
+    const redirects = existsSync(new URL('../../public/_redirects', import.meta.url))
+      ? projectFile('public/_redirects')
+      : '';
+    expect(redirects).not.toContain('/index.html');
     expect(projectFile('package.json')).not.toContain('@tanstack/react-router');
   });
 });
