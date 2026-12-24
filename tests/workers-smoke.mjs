@@ -149,14 +149,19 @@ try {
   await check(post);
   assert.ok((await page.title()).includes(await page.locator('main h1').first().innerText()));
   const translated = new URL(page.url()).pathname.replace(/^\/ko\//, '/ja/');
-  const translation = await clickForResponse(
-    page.getByRole('button', { name: /JA ·/ }),
-    'HEAD',
-    translated
-  );
+  const [translation, landing] = await Promise.all([
+    clickForResponse(page.getByRole('button', { name: /JA ·/ }), 'HEAD', translated),
+    page.waitForResponse(
+      (r) => r.request().isNavigationRequest() && r.frame() === page.mainFrame()
+    ),
+  ]);
   const status = translation.status();
   assert.ok(status === 200 || status === 404);
+  assertNoChallenge(landing);
+  assert.equal(landing.status(), 200, landing.url());
+  if (expectedTag) assert.equal(landing.headers()['x-worker-tag'], expectedTag);
   await page.waitForURL(status === 404 ? '/ja/posts' : translated);
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ja');
   assert.deepEqual(errors, []);
   console.log('Workers smoke checks passed');
 } finally {
