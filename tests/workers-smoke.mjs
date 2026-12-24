@@ -11,6 +11,13 @@ const server = local
 const baseURL = local ? server.resolvedUrls.local[0] : process.env.WORKER_URL;
 const expectedTag = local ? undefined : process.env.WORKER_TAG;
 
+function assertNoChallenge(response) {
+  const headers = response.headers();
+  if (headers['cf-mitigated'] === 'challenge') {
+    throw new Error(`Cloudflare challenged ${response.url()} (Ray ID ${headers['cf-ray']})`);
+  }
+}
+
 let browser;
 try {
   browser = await chromium.launch({ headless: !process.argv.includes('--headed') });
@@ -32,10 +39,7 @@ try {
     for (;;) {
       const response = await page.goto(path);
       assert.ok(response, path);
-      const headers = response.headers();
-      if (headers['cf-mitigated'] === 'challenge') {
-        throw new Error(`Cloudflare challenged ${response.url()} (Ray ID ${headers['cf-ray']})`);
-      }
+      assertNoChallenge(response);
 
       const workerResponses = [response];
       if (redirect) {
@@ -47,7 +51,6 @@ try {
         assert.equal(first.status(), redirect.status, path);
         assert.equal(first.headers().location, redirect.location, path);
         assert.equal(response.url(), new URL(redirect.location, baseURL).href);
-        assert.equal(response.status(), 200, path);
         // Worker는 www의 301을 버전 헤더 추가 전에 반환한다.
         if (path === '/') workerResponses.push(first);
       }
@@ -65,10 +68,8 @@ try {
     }
   }
 
-  await navigate('/', { status: 307, location: '/ko' });
-
-  async function check(path, status = 200) {
-    const response = await navigate(path);
+  async function check(path, status = 200, redirect) {
+    const response = await navigate(redirect?.from ?? path, redirect);
     assert.equal(response.status(), status, path);
     const headers = response.headers();
     if (status === 200) assert.doesNotMatch(headers['x-robots-tag'] ?? '', /noindex/i);
@@ -93,23 +94,35 @@ try {
         new URL(path, 'https://chanho.dev').href
       );
     }
+    await page.locator('main').first().waitFor({ state: 'visible' });
     console.log(status, path);
     return html;
   }
 
-  if (!local) {
-    await navigate('https://www.chanho.dev/ja/posts?from=www', {
-      status: 301,
-      location: 'https://chanho.dev/ja/posts?from=www',
-    });
-  }
-  const home = await check('/ko');
-  await page.locator('footer button').first().click();
+  const home = await check('/ko', 200, { from: '/', status: 307, location: '/ko' });
+  await page.waitForLoadState('networkidle');
+  const [contact] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/contact/email'
+    ),
+    page.locator('footer button').first().click(),
+  ]);
+  assertNoChallenge(contact);
+  assert.equal(contact.status(), 200, '/api/contact/email');
   const mail = await page
     .locator('footer a[href^="mailto:"]')
     .getAttribute('href', { timeout: 12000 });
   assert.ok(mail.length > 7 && !home.includes(mail.slice(7)));
-  for (const path of ['/ja', '/ko/about', '/ja/about', '/ja/posts']) await check(path);
+  for (const path of ['/ja', '/ko/about', '/ja/about']) await check(path);
+  if (local) {
+    await check('/ja/posts');
+  } else {
+    await check('/ja/posts', 200, {
+      from: 'https://www.chanho.dev/ja/posts?from=www',
+      status: 301,
+      location: 'https://chanho.dev/ja/posts?from=www',
+    });
+  }
   for (const path of ['/ko/nope', '/ja/nope', '/fr/about', '/ja/posts/missing'])
     await check(path, 404);
   await check('/ko/posts');
@@ -118,11 +131,14 @@ try {
   assert.ok((await page.title()).includes(await page.locator('main h1').first().innerText()));
   await page.waitForLoadState('networkidle');
   const translated = new URL(page.url()).pathname.replace(/^\/ko\//, '/ja/');
-  const translation = page.waitForResponse(
-    (r) => r.request().method() === 'HEAD' && new URL(r.url()).pathname === translated
-  );
-  await page.getByRole('button', { name: /JA ·/ }).click();
-  const status = (await translation).status();
+  const [translation] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.request().method() === 'HEAD' && new URL(r.url()).pathname === translated
+    ),
+    page.getByRole('button', { name: /JA ·/ }).click(),
+  ]);
+  assertNoChallenge(translation);
+  const status = translation.status();
   assert.ok(status === 200 || status === 404);
   await page.waitForURL(status === 404 ? '/ja/posts' : translated);
   assert.deepEqual(errors, []);
