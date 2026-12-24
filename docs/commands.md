@@ -61,6 +61,7 @@ pnpm build:vinext                            # 미리보기 빌드
 pnpm start:vinext                            # 마지막 빌드를 로컬에서 실행
 WORKER_TARGET=production pnpm build:vinext   # 운영 설정으로 빌드
 pnpm exec cf workers versions create --prebuilt --dry-run
+node tests/workers-smoke.mjs --local          # .dev.vars의 테스트 주소를 사용해 빌드 검사
 pnpm test:workers                            # 공개 미리보기 확인
 WORKER_URL=https://chanho.dev pnpm test:workers
 ```
