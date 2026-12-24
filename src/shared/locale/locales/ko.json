@@ -38,5 +38,14 @@
     "errorTitle": "다이어그램 오류",
     "errorDescription": "다이어그램을 표시할 수 없습니다. 소스 코드를 확인해주세요.",
     "showSource": "소스 코드 보기"
+  },
+  "contact": {
+    "reveal": "이메일 주소 보기",
+    "loading": "확인 중…",
+    "copy": "복사",
+    "copied": "복사 완료",
+    "failed": "주소를 불러오지 못했습니다.",
+    "limited": "잠시 후 다시 시도해 주세요.",
+    "copyFailed": "주소를 직접 선택해 복사해 주세요."
   }
 }

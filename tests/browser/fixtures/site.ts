@@ -27,7 +27,12 @@ export const test = base.extend<{ site: Site }>({
     const child = fork(new URL('./next-server.mjs', import.meta.url), [], {
       cwd: dir,
       execArgv: [],
-      env: { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' },
+      env: {
+        ...process.env,
+        CONTACT_EMAIL: 'fixture-contact@example.org',
+        NODE_ENV: 'production',
+        NEXT_TELEMETRY_DISABLED: '1',
+      },
     });
     const requests: string[] = [];
     try {
