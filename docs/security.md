@@ -59,7 +59,7 @@ Mermaid만 렌더링 결과 SVG를 `dangerouslySetInnerHTML`로 삽입합니다.
 - pre-push는 설치된 모든 의존성의 low 이상 취약점을 `pnpm audit --audit-level=low`로 검사합니다.
 - `pnpm-workspace.yaml`의 `minimumReleaseAge` 정책과 예외 목록을 바꿀 때는 공급망 위험을 검토합니다.
 - 보안 패치를 위해 override나 예외를 추가하면 근거와 제거 조건을 기록합니다.
-- 전이 의존성의 보안 패치 하한은 undici 7.30.1, tinypool 2.1.2, source-map-js 1.2.2, ws 8.23.0입니다. Mermaid의 KaTeX는 보안 수정 이후 버전이면서 배포 실수가 공지된 0.18.11을 피한 0.18.10으로 고정합니다. 상위 패키지에서 안전한 버전을 직접 요구하고 audit와 다이어그램 회귀 테스트를 통과하면 해당 override를 제거합니다.
+- 전이 의존성의 보안 패치 하한은 undici 7.30.1, tinypool 2.1.2, source-map-js 1.2.2, ws 8.23.0, parse5 8.1.1, es-toolkit 1.53.1입니다. Mermaid의 KaTeX는 보안 수정 이후 버전이면서 배포 실수가 공지된 0.18.11을 피한 0.18.10으로 고정합니다. 상위 패키지에서 안전한 버전을 직접 요구하고 audit와 다이어그램 회귀 테스트를 통과하면 해당 override를 제거합니다.
 
 ## 변경 전 체크
 
