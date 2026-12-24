@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { chromium } from 'playwright';
+import { chromium, errors as playwrightErrors } from 'playwright';
 
 const local = process.argv.includes('--local') || !process.env.WORKER_URL;
 if (!local) assert.equal(process.env.WORKER_URL, 'https://chanho.dev');
@@ -20,8 +20,10 @@ function assertNoChallenge(response) {
 
 let browser;
 try {
-  browser = await chromium.launch({ headless: !process.argv.includes('--headed') });
+  console.log('Launching Chromium', expectedTag ?? baseURL);
+  browser = await chromium.launch({ timeout: 45_000 });
   const page = await browser.newPage({ baseURL });
+  page.setDefaultTimeout(20_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => {
@@ -36,6 +38,7 @@ try {
   // 같은 시점에도 요청마다 다른 엣지에서 이전 버전이 응답할 수 있다.
   const deadline = Date.now() + 90_000;
   async function navigate(path, redirect) {
+    console.log('GET', path);
     for (;;) {
       const response = await page.goto(path);
       assert.ok(response, path);
@@ -99,15 +102,31 @@ try {
     return html;
   }
 
+  async function clickForResponse(button, method, path) {
+    // 서버에서 렌더링한 버튼에 이벤트가 연결될 시간을 준다. 분석 요청이
+    // 계속돼도 아래의 실제 클릭과 응답 검증은 반드시 실행한다.
+    try {
+      await page.waitForLoadState('networkidle', { timeout: 4_000 });
+    } catch (error) {
+      if (!(error instanceof playwrightErrors.TimeoutError)) throw error;
+    }
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.request().method() === method && new URL(r.url()).pathname === path
+      ),
+      button.click(),
+    ]);
+    assertNoChallenge(response);
+    console.log(response.status(), method, path);
+    return response;
+  }
+
   const home = await check('/ko', 200, { from: '/', status: 307, location: '/ko' });
-  await page.waitForLoadState('networkidle');
-  const [contact] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/contact/email'
-    ),
-    page.locator('footer button').first().click(),
-  ]);
-  assertNoChallenge(contact);
+  const contact = await clickForResponse(
+    page.locator('footer button').first(),
+    'POST',
+    '/api/contact/email'
+  );
   assert.equal(contact.status(), 200, '/api/contact/email');
   const mail = await page
     .locator('footer a[href^="mailto:"]')
@@ -129,15 +148,12 @@ try {
   const post = await page.locator('main a[href^="/ko/posts/"]').first().getAttribute('href');
   await check(post);
   assert.ok((await page.title()).includes(await page.locator('main h1').first().innerText()));
-  await page.waitForLoadState('networkidle');
   const translated = new URL(page.url()).pathname.replace(/^\/ko\//, '/ja/');
-  const [translation] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.request().method() === 'HEAD' && new URL(r.url()).pathname === translated
-    ),
-    page.getByRole('button', { name: /JA ·/ }).click(),
-  ]);
-  assertNoChallenge(translation);
+  const translation = await clickForResponse(
+    page.getByRole('button', { name: /JA ·/ }),
+    'HEAD',
+    translated
+  );
   const status = translation.status();
   assert.ok(status === 200 || status === 404);
   await page.waitForURL(status === 404 ? '/ja/posts' : translated);

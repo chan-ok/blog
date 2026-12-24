@@ -129,7 +129,7 @@ jobs:
     if: >-
       !cancelled() && github.repository == 'chan-ok/blog' &&
       (github.event_name == 'workflow_dispatch' || needs.deploy.result == 'success')
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 10
     env:
       WORKER_URL: https://chanho.dev
@@ -151,4 +151,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
       - name: Verify deployed revision in Chromium
-        run: node tests/workers-smoke.mjs --headed
+        timeout-minutes: 4
+        run: node tests/workers-smoke.mjs
