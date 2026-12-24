@@ -66,6 +66,16 @@ WORKER_URL=https://chanho.dev pnpm test:workers  # 운영 도메인 검사
 
 로컬에서 이메일 표시를 확인하려면 Git에서 제외한 `.dev.vars`에 `CONTACT_EMAIL=demo@example.org`를 설정합니다. 실환경 검증에는 Chromium과 공개 한국어 글 한 편 이상이 필요합니다. `WORKER_TAG`를 지정하면 각 페이지가 해당 버전을 반환하는지 확인하며 첫 요청부터 최대 90초 동안 이전 버전 응답을 재시도합니다.
 
+운영 배포 실행 요약에서 Worker 태그를 복사한 뒤 아래 예시 값을 바꾸면 해당 버전의 브라우저 검사만 다시 실행할 수 있습니다. GitHub Actions에서 수동 실행할 때도 새 버전을 배포하지 않습니다.
+
+```bash
+WORKER_TAG=1062926facac-12-1
+WORKER_URL=https://chanho.dev WORKER_TAG="$WORKER_TAG" pnpm test:workers --headed
+gh workflow run cloudflare-workers.yml --ref main -f worker_tag="$WORKER_TAG"
+```
+
+GitHub Actions는 빌드와 배포를 Ubuntu에서 실행하고 운영 브라우저 검사는 Windows에서 Chromium 창을 열어 실행합니다. 창을 열 수 없는 로컬 환경에서는 `--headed`를 생략할 수 있습니다.
+
 PR은 CI 내부에서 검증하고, 운영 변경은 `main`에 푸시되면 GitHub Actions가 배포합니다. 운영 도메인과 복구 방법은 [운영 도메인과 롤백](../README.md#운영-도메인과-롤백)을 참고하세요.
 
 ## 설치와 감사

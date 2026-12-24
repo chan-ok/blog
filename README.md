@@ -124,7 +124,9 @@ HTML은 요청마다 렌더링합니다. 원문은 300초 후 첫 요청부터 �
 
 배포 직전에 브랜치의 최신 커밋과 Worker 이름을 확인합니다. 태그와 커밋이 일치하는 버전을 활성화하고 Cloudflare API에서 배포 ID와 트래픽 100% 할당을 확인합니다. 도메인과 라우트는 배포 과정에서 수정하지 않습니다. 배포 후에는 응답의 `X-Worker-Tag`, 한·일 페이지, 번역 전환, 404, CSP, 이메일 표시, 색인 허용과 `www` 리디렉션을 확인합니다.
 
-운영 브라우저가 Cloudflare 보안 확인 응답(403, `cf-mitigated: challenge`)을 받으면 [실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에 미완료 경고와 재검사 명령을 남깁니다. 그 밖의 응답 오류, 버전 불일치, 빌드 검사 실패는 배포 작업의 실패로 처리합니다. 배포 후 검사 실패 시 자동 롤백은 수행하지 않습니다. [빌드와 검증 명령](./docs/commands.md#cloudflare-workers) 및 아래 복구 절차를 참고하세요.
+배포가 끝나면 별도의 `browser` 작업에서 Chromium으로 운영 도메인에 접속합니다. Cloudflare 보안 확인(`cf-mitigated: challenge`), 응답 오류 또는 버전 불일치로 검사를 완료하지 못하면 이 작업과 워크플로가 실패합니다. 이미 활성화된 버전은 자동으로 롤백하지 않습니다.
+
+재배포 없이 다시 검사하려면 [Cloudflare Workers 실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에서 배포 실행 요약의 운영 Worker 태그를 복사합니다. **Run workflow**에서 `main`을 선택하고 태그를 입력합니다. 수동 실행에는 배포 권한이 없으며 `browser`만 실행합니다. [빌드와 검증 명령](./docs/commands.md#cloudflare-workers)에서도 같은 검사를 실행할 수 있습니다.
 
 ### 운영 도메인과 롤백
 
