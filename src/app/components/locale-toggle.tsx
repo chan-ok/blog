@@ -11,9 +11,18 @@ export default function LocaleToggle() {
   const target = locale === 'ko' ? 'ja' : 'ko';
   const label = target === 'ja' ? '日本語' : '한국어';
 
-  function changeLocale() {
+  async function changeLocale() {
     // 중복 쿼리 키와 해시를 그대로 두고 언어 세그먼트만 전환한다.
-    window.location.assign(switchLocalePath(window.location, locale, target));
+    const destination = switchLocalePath(window.location, locale, target);
+    if (destination.startsWith(`/${target}/posts/`)) {
+      // 실제 상세 라우트가 공개 여부를 판단한다. 일시적인 오류를 번역 누락으로 간주하지 않는다.
+      const response = await fetch(destination, { method: 'HEAD' }).catch(() => null);
+      if (response?.status === 404) {
+        window.location.assign(`/${target}/posts`);
+        return;
+      }
+    }
+    window.location.assign(destination);
   }
 
   return (

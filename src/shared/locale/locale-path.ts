@@ -4,7 +4,7 @@ import type { LocaleType } from './types';
 // zod는 객체 스키마를 만들 때 Function('')을 시험 실행해 운영 CSP 위반을 남기고 번들도 키운다.
 export const SUPPORTED_LOCALES = ['ko', 'ja'] as const;
 
-// [...missing] 라우트가 받아 언어 레이아웃 안에서 404를 렌더링하는 내부 경로
+// 존재하지 않는 경로로 재작성해 전역 404 화면을 서버에서 렌더링한다.
 export const UNSUPPORTED_LOCALE_REWRITE = '/ko/not-found';
 
 function decodeSegment(segment: string) {
@@ -13,6 +13,11 @@ function decodeSegment(segment: string) {
   } catch {
     return segment;
   }
+}
+
+export function localeFromPath(pathname: string) {
+  const first = decodeSegment(pathname.split('/')[1] ?? '');
+  return SUPPORTED_LOCALES.find((locale) => locale === first);
 }
 
 /**
@@ -24,8 +29,7 @@ function decodeSegment(segment: string) {
 export function shouldRewriteUnsupportedLocale(pathname: string): boolean {
   const first = pathname.split('/')[1];
   if (!first || first.startsWith('_') || first.includes('.')) return false;
-  const locale = decodeSegment(first);
-  return !SUPPORTED_LOCALES.some((supported) => supported === locale);
+  return !localeFromPath(pathname);
 }
 
 /**

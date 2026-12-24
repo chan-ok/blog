@@ -7,7 +7,7 @@ export interface ErrorPageProps {
   title?: string;
   description?: string;
   onRetry?: () => void;
-  onGoHome: () => void;
+  homeHref: string;
 }
 
 // 각 에러 코드별 기본 메시지
@@ -26,7 +26,7 @@ const DEFAULT_MESSAGES = {
   },
 } as const;
 
-export function ErrorPage({ statusCode, title, description, onRetry, onGoHome }: ErrorPageProps) {
+export function ErrorPage({ statusCode, title, description, onRetry, homeHref }: ErrorPageProps) {
   const { t } = useTranslation();
 
   // i18n 키 매핑
@@ -76,7 +76,12 @@ export function ErrorPage({ statusCode, title, description, onRetry, onGoHome }:
 
       {/* 버튼 영역 */}
       <div className="flex flex-wrap items-center justify-center gap-4 mt-4">
-        <Button variant="primary" onClick={onGoHome} aria-label={t('error.goHome', 'Go Home')}>
+        <Button
+          variant="primary"
+          render={<a href={homeHref} />}
+          nativeButton={false}
+          aria-label={t('error.goHome', 'Go Home')}
+        >
           {t('error.goHome', 'Go Home')}
         </Button>
 

@@ -47,6 +47,10 @@ Mermaid만 렌더링 결과 SVG를 `dangerouslySetInnerHTML`로 삽입합니다.
 
 콘텐츠나 이미지 호스트를 바꾸면 URL 검증과 CSP 허용 목록을 함께 변경해야 합니다. Mermaid SVG와 현재 컴포넌트의 인라인 스타일 때문에 `style-src 'unsafe-inline'`이 남아 있으며, 새 인라인 스크립트까지 허용하는 근거가 아닙니다. 이를 제거하려면 Mermaid 출력과 인라인 style 속성을 먼저 대체하고 브라우저 회귀 테스트를 통과시켜야 합니다.
 
+### Netlify 미리보기
+
+Netlify 프로젝트 설정의 **Developer settings → Continuous deployment → Collaboration tools**에서 [Netlify Drawer](https://docs.netlify.com/deploy/review-deploys/netlify-drawer-for-feedback/troubleshoot-the-netlify-drawer/)를 Deploy Preview에 대해 끕니다. 이 설정은 프로젝트에 저장되므로 새 사이트를 만들면 다시 확인하세요. Drawer가 삽입하는 `/.netlify/scripts/cdp`에는 요청별 nonce가 없습니다. CSP를 완화하지 말고 미리보기 응답에 이 스크립트가 없으며 각 `script`의 nonce가 응답 헤더와 일치하는지 확인하세요.
+
 ## 포스트 공개 정책
 
 프로덕션에서는 `published: true`이고 `test`, `draft` 태그가 없는 포스트만 목록과 상세에서 보입니다. 개발 상세는 미발행 콘텐츠 미리보기를 허용합니다.

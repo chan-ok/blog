@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: { globalNotFound: true, agentUpgrade: false },
   devIndicators: false,
   turbopack: { root: process.cwd() },
   async redirects() {
