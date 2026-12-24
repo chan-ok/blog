@@ -73,3 +73,7 @@ AGENTS.md
 .pi-edit-worktrees/
 
 .pi-subagents/
+.vinext/
+.cloudflare/
+
+.dev.vars*

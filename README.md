@@ -115,3 +115,14 @@ HTML은 요청마다 렌더링합니다. 원문은 300초 후 첫 요청부터 �
 - [react-markdown](https://github.com/remarkjs/react-markdown)
 - [Vitest](https://vitest.dev/)
 - [Playwright](https://playwright.dev/)
+
+## Cloudflare Workers 미리보기
+
+[Workers 미리보기](https://chanho-blog-preview.kiss-yagni-dry.workers.dev/ko)는 같은 App Router 코드를 vinext와 Vite로 빌드합니다. 운영 도메인과 canonical URL은 `chanho.dev`를 유지합니다. 미리보기 응답은 `X-Robots-Tag: noindex`를 사용합니다.
+
+- `pnpm dev:vinext`로 개발 서버를 시작합니다. 로컬에서 이메일 표시까지 확인하려면 Git에서 제외한 `.dev.vars`에 `CONTACT_EMAIL=demo@example.org`를 설정합니다.
+- `pnpm build:vinext` 후 `pnpm start:vinext`로 Workers 런타임에서 빌드 결과를 확인합니다.
+- `pnpm exec cf auth login`으로 로그인한 뒤 `pnpm deploy:vinext`로 기존 `chanho-blog-preview`를 갱신합니다. 새 Worker에 처음 배포할 때는 `pnpm build:vinext` 후 `pnpm exec cf deploy --prebuilt --secrets-file .dev.vars`를 실행합니다. 이때 파일에는 배포할 `CONTACT_EMAIL` 하나만 넣습니다.
+- `pnpm exec playwright install chromium` 후 `pnpm test:workers`를 실행하면 공개 미리보기에서 한·일 페이지, 글 상세와 언어 전환, 404, CSP, 이메일 표시를 검사합니다. 공개 한국어 글이 한 편 이상 필요합니다.
+
+Worker는 원격 콘텐츠 캐시에 KV를 사용합니다. 이메일 조회는 IP별 60초당 5회로 제한합니다. 이 제한은 자동 수집을 완전히 차단하지 않습니다. 운영 Netlify 빌드와 메일 수신 설정은 별도로 유지합니다.

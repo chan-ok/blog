@@ -22,8 +22,11 @@ async function readPost(rawLocale: string, encodedSlug: readonly string[] | null
 
 export async function generateMetadata({ params }: PostPageProps) {
   const { locale, slug } = await params;
-  // 메타데이터는 디코딩된 slug를 받으므로 페이지와 같은 인코딩 형태로 맞춘다.
-  const post = await readPost(locale, encodeSlugSegments(slug));
+  // Next.js는 메타데이터에만 디코딩된 slug를 전달하고 vinext는 양쪽 모두 인코딩된 값을 전달한다.
+  const post = await readPost(
+    locale,
+    process.env.BLOG_RUNTIME === 'workers' ? slug : encodeSlugSegments(slug)
+  );
   return buildPostMetadata(post.locale, post.slug, post.frontmatter);
 }
 
