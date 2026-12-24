@@ -116,7 +116,7 @@ pre-commit에는 비밀정보 스캐너가 없습니다. 커밋 전 `.env*`, 토
 
 ## 배포
 
-[Cloudflare Workers 배포 절차](../README.md#cloudflare-workers-배포)를 따릅니다. 내부 협업자의 PR은 Actions 요약에서 전용 미리보기를 열 수 있습니다. 포크와 봇의 PR은 [로컬 Workers 실행 절차](./commands.md#cloudflare-workers)로 확인합니다. 운영 배포는 `main`에 병합하면 시작됩니다.
+[Cloudflare Workers 배포 절차](../README.md#cloudflare-workers-배포)를 따릅니다. PR은 CI에서만 검증합니다. [로컬 Workers 실행 절차](./commands.md#cloudflare-workers)로 같은 빌드를 확인할 수 있습니다. 운영 배포는 `main`에 병합하면 시작됩니다.
 
 ## 문제 해결
 

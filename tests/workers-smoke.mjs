@@ -3,14 +3,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { chromium } from 'playwright';
 
-const local = process.argv.includes('--local');
+const local = process.argv.includes('--local') || !process.env.WORKER_URL;
+if (!local) assert.equal(process.env.WORKER_URL, 'https://chanho.dev');
 const server = local
   ? await (await import('vite')).preview({ preview: { host: '127.0.0.1' } })
   : null;
-const baseURL = local
-  ? server.resolvedUrls.local[0]
-  : (process.env.WORKER_URL ?? 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev');
-const production = baseURL === 'https://chanho.dev';
+const baseURL = local ? server.resolvedUrls.local[0] : process.env.WORKER_URL;
 const expectedTag = local ? undefined : process.env.WORKER_TAG;
 class CloudflareChallenge extends Error {}
 
@@ -35,7 +33,7 @@ try {
     async function read() {
       const response = await load();
       if (
-        production &&
+        !local &&
         response.status() === 403 &&
         response.headers()['cf-mitigated'] === 'challenge'
       ) {
@@ -62,11 +60,7 @@ try {
     const response = await currentResponse(path, () => page.goto(path));
     assert.equal(response.status(), status, path);
     const headers = response.headers();
-    if (production || local) {
-      if (status === 200) assert.doesNotMatch(headers['x-robots-tag'] ?? '', /noindex/i);
-    } else {
-      assert.equal(headers['x-robots-tag'], 'noindex');
-    }
+    if (status === 200) assert.doesNotMatch(headers['x-robots-tag'] ?? '', /noindex/i);
     const nonce = headers['content-security-policy']?.match(/'nonce-([^']+)'/)?.[1];
     assert.ok(nonce && !nonces.has(nonce), path);
     nonces.add(nonce);
@@ -79,12 +73,10 @@ try {
       path.startsWith('/ja') ? 'ja' : 'ko'
     );
     if (status === 200) {
-      if (production || local) {
-        const robots = await page
-          .locator('meta[name="robots"]')
-          .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')).join(','));
-        assert.doesNotMatch(robots, /noindex/i);
-      }
+      const robots = await page
+        .locator('meta[name="robots"]')
+        .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')).join(','));
+      assert.doesNotMatch(robots, /noindex/i);
       assert.equal(
         await page.locator('link[rel="canonical"]').getAttribute('href'),
         new URL(path, 'https://chanho.dev').href
@@ -94,7 +86,7 @@ try {
     return html;
   }
 
-  if (production) {
+  if (!local) {
     const www = await currentResponse(
       'www',
       () => page.request.get('https://www.chanho.dev/ja/posts?from=www', { maxRedirects: 0 }),

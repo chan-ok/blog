@@ -103,7 +103,7 @@ Mermaid는 필요할 때 동적으로 불러오며 `securityLevel: 'strict'`, `h
 
 ## 빌드와 배포
 
-GitHub Actions에서 `pnpm build`로 Next.js 동작을 검증하고 `pnpm build:vinext`로 Workers용 서버와 정적 파일을 빌드합니다. `src/worker.ts`가 `www` 이동과 이메일 요청 제한을 처리하고 vinext가 App Router를 실행합니다. 원문 캐시는 환경별 KV를 사용하며, `/_next/static/*`는 Workers Static Assets가 직접 제공합니다.
+GitHub Actions에서 `pnpm build`로 Next.js 동작을 검증하고 `pnpm build:vinext`로 Workers용 서버와 정적 파일을 빌드합니다. `src/worker.ts`가 `www` 이동과 이메일 요청 제한을 처리하고 vinext가 App Router를 실행합니다. 운영 원문 캐시는 Workers KV를 사용하며, `/_next/static/*`는 Workers Static Assets가 직접 제공합니다.
 
 ## 관련 문서
 

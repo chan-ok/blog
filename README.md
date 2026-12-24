@@ -46,7 +46,7 @@ pnpm dev
 
 ### 하단 이메일 연락처
 
-로컬에서는 `.env.local`에 `CONTACT_EMAIL=hello@example.org`처럼 수신 주소를 설정하고 서버를 재시작합니다. 운영·미리보기 Worker에는 각각 Secret으로 등록합니다. PR 미리보기에는 테스트 주소를 사용합니다. `NEXT_PUBLIC_` 접두사는 사용하지 않습니다. 주소가 없거나 유효하지 않으면 버튼을 숨깁니다.
+로컬에서는 `.env.local`에 `CONTACT_EMAIL=hello@example.org`처럼 수신 주소를 설정하고 서버를 재시작합니다. 운영 Worker에는 Secret으로 등록합니다. CI에서는 로컬 런타임에만 테스트용 주소를 전달합니다. `NEXT_PUBLIC_` 접두사는 사용하지 않습니다. 주소가 없거나 유효하지 않으면 버튼을 숨깁니다.
 
 ## 명령어
 
@@ -118,18 +118,11 @@ HTML은 요청마다 렌더링합니다. 원문은 300초 후 첫 요청부터 �
 
 ## Cloudflare Workers 배포
 
-같은 App Router 코드를 vinext와 Vite로 빌드합니다. [GitHub Actions](./.github/workflows/cloudflare-workers.yml)는 `main`, `develop`, `feature/cloudflare-workers` 대상 PR에서 린트, 포맷, 타입 검사, 단위 테스트, 보안 감사, Next.js 빌드와 브라우저 테스트, Workers 빌드와 업로드 사전 검사를 실행합니다. 같은 저장소에서 소유자, 멤버 또는 협업자가 직접 연 PR은 검증을 마치면 미리보기 주소를 받습니다. 포크와 봇의 PR은 검증만 실행합니다.
+같은 App Router 코드를 vinext와 Vite로 빌드합니다. [GitHub Actions](./.github/workflows/cloudflare-workers.yml)는 모든 PR에서 린트, 포맷, 타입 검사, 단위 테스트, 보안 감사, Next.js 빌드와 브라우저 테스트를 실행합니다. Workers 빌드와 업로드 사전 검사를 마친 후 CI 내부의 workerd에서 Chromium으로 동작을 확인합니다. PR에는 배포 권한을 전달하지 않으며 공개 주소를 만들지 않습니다.
 
-| 이벤트 | GitHub 환경 | Worker | 검증 주소 |
-| --- | --- | --- | --- |
-| `main` 푸시 | `cloudflare-production` | `chanho-blog-production` | [운영](https://chanho.dev/ko) |
-| `feature/cloudflare-workers` 푸시 | `cloudflare-preview` | `chanho-blog-preview` | [미리보기](https://chanho-blog-preview.kiss-yagni-dry.workers.dev/ko) |
+`main`에 푸시되면 같은 검사를 통과한 빌드를 [운영 사이트](https://chanho.dev/ko)에 배포합니다. GitHub의 `cloudflare-production` 환경은 `main`만 허용합니다. 배포 단계에는 `CLOUDFLARE_ACCOUNT_ID`와 `chanho-blog-production` 하나에만 Workers Editor 권한이 있는 `CLOUDFLARE_API_TOKEN`을 전달합니다.
 
-PR에서는 미리보기 Worker에 [버전 URL](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)을 발급합니다. PR의 배포 링크나 Actions 요약에서 `https://pr-<번호>-chanho-blog-preview.kiss-yagni-dry.workers.dev`를 확인할 수 있습니다. 새 커밋을 푸시하면 같은 주소가 갱신됩니다. PR은 운영과 고정 미리보기의 트래픽 할당을 변경하지 않습니다.
-
-운영 환경은 `main`만 허용합니다. 미리보기 환경은 `feature/cloudflare-workers`와 `refs/pull/*/merge`를 허용합니다. 환경별 `CLOUDFLARE_ACCOUNT_ID`와 해당 Worker 하나에만 Workers Editor 권한이 있는 `CLOUDFLARE_API_TOKEN`을 배포 단계에 전달합니다. 콘텐츠용 KV와 이메일 조회 제한도 환경별로 분리합니다.
-
-배포 직전에 브랜치의 최신 커밋과 빌드 대상 이름을 확인합니다. 로컬 Workers 런타임에서 Chromium 검사를 통과한 빌드만 업로드합니다. 브랜치 푸시에서는 태그와 커밋이 일치하는 버전을 활성화하고 Cloudflare API에서 배포 ID와 트래픽 100% 할당을 확인합니다. 도메인과 라우트는 배포 과정에서 수정하지 않습니다. 배포 후 `pnpm test:workers`가 응답의 `X-Worker-Tag`와 한·일 페이지, 번역 전환, 404, CSP, 이메일 표시를 확인합니다. 미리보기는 `noindex`를 적용하고 운영에서는 정상 페이지의 색인 허용과 `www` 리디렉션도 검사합니다.
+배포 직전에 브랜치의 최신 커밋과 Worker 이름을 확인합니다. 태그와 커밋이 일치하는 버전을 활성화하고 Cloudflare API에서 배포 ID와 트래픽 100% 할당을 확인합니다. 도메인과 라우트는 배포 과정에서 수정하지 않습니다. 배포 후에는 응답의 `X-Worker-Tag`, 한·일 페이지, 번역 전환, 404, CSP, 이메일 표시, 색인 허용과 `www` 리디렉션을 확인합니다.
 
 운영 브라우저가 Cloudflare 보안 확인 응답(403, `cf-mitigated: challenge`)을 받으면 [실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에 미완료 경고와 재검사 명령을 남깁니다. 그 밖의 응답 오류, 버전 불일치, 빌드 검사 실패는 배포 작업의 실패로 처리합니다. 배포 후 검사 실패 시 자동 롤백은 수행하지 않습니다. [빌드와 검증 명령](./docs/commands.md#cloudflare-workers) 및 아래 복구 절차를 참고하세요.
 
