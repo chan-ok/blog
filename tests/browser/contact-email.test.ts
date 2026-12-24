@@ -30,7 +30,11 @@ test('only reveals the address on demand, supports copying and keeps the footer 
   await expect(footer).toContainText('복사 완료');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
   expect(calls).toEqual(['POST']);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 });
 
 test('shows Japanese retry text after a rate limit and retries on click', async ({
