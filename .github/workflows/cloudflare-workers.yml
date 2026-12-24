@@ -1,0 +1,94 @@
+name: Cloudflare Workers preview
+
+on:
+  pull_request:
+    branches: [main, develop, feature/cloudflare-workers]
+  push:
+    branches: [feature/cloudflare-workers]
+
+permissions:
+  contents: read
+
+# 배포 중에는 후속 푸시가 실환경 검증을 중단하지 않도록 한다.
+concurrency:
+  group: workers-preview-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  HUSKY: '0'
+  NEXT_TELEMETRY_DISABLED: '1'
+  CF_SEND_TELEMETRY: 'false'
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint:error
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test:once
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:browser
+      - run: pnpm build:vinext
+      - run: pnpm exec cf deploy --prebuilt --dry-run
+      - name: Save verified Worker and assets
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worker-output
+          path: .cloudflare/output/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/cloudflare-workers' && github.repository == 'chan-ok/blog'
+    environment:
+      name: cloudflare-preview
+      url: https://chanho-blog-preview.kiss-yagni-dry.workers.dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: worker-output
+          path: .cloudflare/output/
+      - name: Check branch head and preview target
+        run: |
+          test "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          jq -e '
+            .name == "chanho-blog-preview" and .workersDev != false and
+            (.domains | length == 0) and (.triggers | length == 0)
+          ' .cloudflare/output/v1/workers/default/worker.config.json
+          echo "WORKER_TAG=${GITHUB_SHA:0:12}-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+      - name: Deploy verified output
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing preview deployment token}"
+          ./node_modules/.bin/cf deploy --prebuilt --tag "$WORKER_TAG" --message "$GITHUB_SHA"
+      - name: Verify deployed revision in Chromium
+        run: pnpm test:workers

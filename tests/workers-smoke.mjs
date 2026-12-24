@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { chromium } from 'playwright';
 
 const baseURL = 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev';
+const expectedTag = process.env.WORKER_TAG;
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ baseURL });
@@ -17,7 +19,15 @@ try {
     if (message.text().startsWith('CSP violation')) errors.push(message.text());
   });
   const nonces = new Set();
-  const root = await page.request.get('/', { maxRedirects: 0 });
+  // 배포가 전파되는 동안 이전 버전이나 일시적인 404가 응답할 수 있다.
+  const deadline = Date.now() + 90_000;
+  const getRoot = () => page.request.get('/', { maxRedirects: 0, timeout: 10_000 });
+  let root = await getRoot();
+  while (expectedTag && root.headers()['x-worker-tag'] !== expectedTag) {
+    if (Date.now() >= deadline) assert.fail(`Worker version ${expectedTag} is not live`);
+    await delay(3000);
+    root = await getRoot();
+  }
   assert.equal(root.status(), 307);
   assert.equal(root.headers().location, '/ko');
 
@@ -25,6 +35,7 @@ try {
     const response = await page.goto(path);
     assert.equal(response.status(), status, path);
     const headers = response.headers();
+    if (expectedTag) assert.equal(headers['x-worker-tag'], expectedTag, path);
     assert.equal(headers['x-robots-tag'], 'noindex');
     const nonce = headers['content-security-policy']?.match(/'nonce-([^']+)'/)?.[1];
     assert.ok(nonce && !nonces.has(nonce), path);

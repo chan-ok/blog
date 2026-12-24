@@ -12,6 +12,7 @@ export default defineConfig({
       runWorkerFirst: ['/*', '!/_next/static/*', '!/*/_next/static/*'],
     },
     env: {
+      CF_VERSION_METADATA: bindings.versionMetadata(),
       CONTACT_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 5, period: 60 } }),
       CONTACT_EMAIL: bindings.secret(),
       ASSETS: bindings.assets(),

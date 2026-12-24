@@ -126,3 +126,13 @@ HTML은 요청마다 렌더링합니다. 원문은 300초 후 첫 요청부터 �
 - `pnpm exec playwright install chromium` 후 `pnpm test:workers`를 실행하면 공개 미리보기에서 한·일 페이지, 글 상세와 언어 전환, 404, CSP, 이메일 표시를 검사합니다. 공개 한국어 글이 한 편 이상 필요합니다.
 
 Worker는 원격 콘텐츠 캐시에 KV를 사용합니다. 이메일 조회는 IP별 60초당 5회로 제한합니다. 이 제한은 자동 수집을 완전히 차단하지 않습니다. 운영 Netlify 빌드와 메일 수신 설정은 별도로 유지합니다.
+
+### GitHub Actions 자동 배포
+
+[Workers 워크플로](./.github/workflows/cloudflare-workers.yml)는 `main`, `develop`, `feature/cloudflare-workers` 대상 PR에서 린트, 포맷, 타입 검사, 단위 테스트, Next.js 빌드와 브라우저 테스트, Workers 빌드와 배포 사전 검사를 실행합니다. PR에서는 배포하지 않습니다.
+
+`chan-ok/blog`의 `feature/cloudflare-workers`에 푸시하면 같은 검사를 통과한 빌드 결과를 `chanho-blog-preview`에 배포합니다. 배포 직전에 브랜치의 최신 커밋과 대상 Worker를 확인합니다. 배포 후에는 응답의 `X-Worker-Tag`가 이번 실행의 태그와 일치할 때까지 최대 90초간 기다린 뒤 `pnpm test:workers`를 실행합니다.
+
+GitHub의 `cloudflare-preview` 환경에는 배포 브랜치로 `feature/cloudflare-workers`만 허용합니다. 환경 비밀값 `CLOUDFLARE_ACCOUNT_ID`와 `CLOUDFLARE_API_TOKEN`은 배포 명령에만 전달합니다. 토큰을 교체할 때는 `chanho-blog-preview`에만 Workers Editor 권한을 부여합니다. 기존 `CONTACT_EMAIL`은 Cloudflare에 보관합니다.
+
+[Actions 실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에서 실패한 단계를 확인할 수 있습니다. 배포 후 검사 실패 시 자동 롤백은 수행하지 않습니다. 수정 후 전용 브랜치에 푸시하거나 최신 커밋의 전체 작업을 다시 실행하세요.

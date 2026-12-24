@@ -1,8 +1,9 @@
+import type { InferEnv } from 'cf/config';
 import handler from 'vinext/server/fetch-handler';
 
-interface WorkerEnv {
-  CONTACT_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
-}
+import type config from '../cloudflare.config';
+
+type WorkerEnv = InferEnv<typeof config.worker>;
 
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: unknown): Promise<Response> {
@@ -22,6 +23,8 @@ export default {
     if (!url.hostname.endsWith('.workers.dev')) return response;
     const preview = new Response(response.body, response);
     preview.headers.set('X-Robots-Tag', 'noindex');
+    const { tag } = env.CF_VERSION_METADATA;
+    if (tag) preview.headers.set('X-Worker-Tag', tag);
     return preview;
   },
 };
