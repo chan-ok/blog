@@ -51,7 +51,23 @@ pnpm build
 pnpm test:browser
 ```
 
-`tests/browser`의 앱 테스트에서는 빌드를 격리 복사한 뒤 임시 포트로 서버를 시작합니다. Vite는 앱 개발·빌드가 아닌 테스트 도구와 Mermaid 브라우저 fixture 번들에만 사용합니다.
+`tests/browser`의 앱 테스트에서는 빌드를 격리 복사한 뒤 임시 포트로 서버를 시작합니다. Workers용 앱 빌드와 Mermaid 브라우저 fixture 번들에는 Vite를 사용합니다.
+
+## Cloudflare Workers
+
+```bash
+pnpm dev:vinext                              # 미리보기용 개발 서버
+pnpm build:vinext                            # 미리보기 빌드
+pnpm start:vinext                            # 마지막 빌드를 로컬에서 실행
+WORKER_TARGET=production pnpm build:vinext   # 운영 설정으로 빌드
+pnpm exec cf workers versions create --prebuilt --dry-run
+pnpm test:workers                            # 공개 미리보기 확인
+WORKER_URL=https://chanho.dev pnpm test:workers
+```
+
+로컬에서 이메일 표시를 확인하려면 Git에서 제외한 `.dev.vars`에 `CONTACT_EMAIL=demo@example.org`를 설정합니다. 실환경 검증에는 Chromium과 공개 한국어 글 한 편 이상이 필요합니다. `WORKER_TAG`를 지정하면 각 페이지가 해당 버전을 반환하는지 확인하며 첫 요청부터 최대 90초 동안 이전 버전 응답을 재시도합니다.
+
+운영 변경은 `main`의 GitHub Actions에서 배포합니다. 기본 설정의 `pnpm deploy:vinext`는 Cloudflare 로그인 후 미리보기 Worker를 수동 갱신하는 용도입니다. 운영 경로는 [복구 절차](../README.md#netlify로-복구하기)에 따라 별도로 관리합니다.
 
 ## 설치와 감사
 

@@ -3,7 +3,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { chromium } from 'playwright';
 
-const baseURL = 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev';
+const baseURL = process.env.WORKER_URL ?? 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev';
+const production = baseURL === 'https://chanho.dev';
 const expectedTag = process.env.WORKER_TAG;
 const browser = await chromium.launch();
 try {
@@ -42,7 +43,11 @@ try {
     const response = await currentResponse(path, () => page.goto(path));
     assert.equal(response.status(), status, path);
     const headers = response.headers();
-    assert.equal(headers['x-robots-tag'], 'noindex');
+    if (production) {
+      if (status === 200) assert.doesNotMatch(headers['x-robots-tag'] ?? '', /noindex/i);
+    } else {
+      assert.equal(headers['x-robots-tag'], 'noindex');
+    }
     const nonce = headers['content-security-policy']?.match(/'nonce-([^']+)'/)?.[1];
     assert.ok(nonce && !nonces.has(nonce), path);
     nonces.add(nonce);
@@ -55,6 +60,12 @@ try {
       path.startsWith('/ja') ? 'ja' : 'ko'
     );
     if (status === 200) {
+      if (production) {
+        const robots = await page
+          .locator('meta[name="robots"]')
+          .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')).join(','));
+        assert.doesNotMatch(robots, /noindex/i);
+      }
       assert.equal(
         await page.locator('link[rel="canonical"]').getAttribute('href'),
         new URL(path, 'https://chanho.dev').href
@@ -64,6 +75,13 @@ try {
     return html;
   }
 
+  if (production) {
+    const www = await page.request.get('https://www.chanho.dev/ja/posts?from=www', {
+      maxRedirects: 0,
+    });
+    assert.equal(www.status(), 301);
+    assert.equal(www.headers().location, 'https://chanho.dev/ja/posts?from=www');
+  }
   const home = await check('/ko');
   await page.locator('footer button').first().click();
   const mail = await page

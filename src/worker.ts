@@ -8,6 +8,12 @@ type WorkerEnv = InferEnv<typeof config.worker>;
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: unknown): Promise<Response> {
     const url = new URL(request.url);
+    if (url.hostname === 'www.chanho.dev') {
+      url.hostname = 'chanho.dev';
+      url.protocol = 'https:';
+      url.port = '';
+      return Response.redirect(url, 301);
+    }
     if (request.method === 'POST' && request.headers.get('x-contact-request') === 'reveal') {
       const { success } = await env.CONTACT_LIMIT.limit({
         key: request.headers.get('cf-connecting-ip') ?? 'local',
@@ -20,11 +26,10 @@ export default {
       }
     }
     const response = await handler.fetch(request, env, ctx);
-    if (!url.hostname.endsWith('.workers.dev')) return response;
-    const preview = new Response(response.body, response);
-    preview.headers.set('X-Robots-Tag', 'noindex');
+    const result = new Response(response.body, response);
+    if (url.hostname.endsWith('.workers.dev')) result.headers.set('X-Robots-Tag', 'noindex');
     const { tag } = env.CF_VERSION_METADATA;
-    if (tag) preview.headers.set('X-Worker-Tag', tag);
-    return preview;
+    if (tag) result.headers.set('X-Worker-Tag', tag);
+    return result;
   },
 };

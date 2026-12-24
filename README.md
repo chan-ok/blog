@@ -1,5 +1,6 @@
 # Chanho's Dev Blog
 
+[![Cloudflare Workers](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml/badge.svg?branch=main)](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)
 [![Netlify Status](https://api.netlify.com/api/v1/badges/d52613d2-028c-4166-bd14-b7784176e05e/deploy-status)](https://app.netlify.com/projects/chanho-dev-blog/deploys)
 
 Next.js 16 App Router와 React 19로 만든 한국어·일본어 개인 블로그입니다. 애플리케이션 코드는 이 리포지터리에서, 포스트는 별도 [`blog-content`](https://github.com/chan-ok/blog-content) 리포지터리에서 관리합니다.
@@ -24,7 +25,7 @@ Next.js 16 App Router와 React 19로 만든 한국어·일본어 개인 블로�
 | 데이터·상태 | Fetch API, React Context, i18next        |
 | 테스트      | Vitest, Playwright                       |
 | 품질        | oxlint, oxfmt, Husky, lint-staged        |
-| 배포        | Netlify                                  |
+| 배포        | Cloudflare Workers · Netlify(복구용)      |
 
 ## 빠른 시작
 
@@ -46,7 +47,7 @@ pnpm dev
 
 ### 하단 이메일 연락처
 
-로컬에서는 `.env.local`에 `CONTACT_EMAIL=hello@example.org`처럼 수신 주소를 설정하고 서버를 재시작합니다. Netlify에서는 운영 배포의 Functions에서 읽을 수 있도록 설정하고 다시 배포합니다. `NEXT_PUBLIC_` 접두사는 사용하지 않습니다. 주소가 없거나 유효하지 않으면 버튼을 숨깁니다.
+로컬에서는 `.env.local`에 `CONTACT_EMAIL=hello@example.org`처럼 수신 주소를 설정하고 서버를 재시작합니다. 운영·미리보기 Worker에는 각각 Secret으로 등록하고, 복구용 Netlify의 Functions에도 같은 값을 설정합니다. `NEXT_PUBLIC_` 접두사는 사용하지 않습니다. 주소가 없거나 유효하지 않으면 버튼을 숨깁니다.
 
 ## 명령어
 
@@ -116,23 +117,24 @@ HTML은 요청마다 렌더링합니다. 원문은 300초 후 첫 요청부터 �
 - [Vitest](https://vitest.dev/)
 - [Playwright](https://playwright.dev/)
 
-## Cloudflare Workers 미리보기
+## Cloudflare Workers 배포
 
-[Workers 미리보기](https://chanho-blog-preview.kiss-yagni-dry.workers.dev/ko)는 같은 App Router 코드를 vinext와 Vite로 빌드합니다. 운영 도메인과 canonical URL은 `chanho.dev`를 유지합니다. 미리보기 응답은 `X-Robots-Tag: noindex`를 사용합니다.
+같은 App Router 코드를 vinext와 Vite로 빌드합니다. [GitHub Actions](./.github/workflows/cloudflare-workers.yml)는 `main`, `develop`, `feature/cloudflare-workers` 대상 PR에서 린트, 포맷, 타입 검사, 단위 테스트, 보안 감사, Next.js 빌드와 브라우저 테스트, Workers 빌드와 업로드 사전 검사를 실행합니다. PR은 배포하지 않습니다.
 
-- `pnpm dev:vinext`로 개발 서버를 시작합니다. 로컬에서 이메일 표시까지 확인하려면 Git에서 제외한 `.dev.vars`에 `CONTACT_EMAIL=demo@example.org`를 설정합니다.
-- `pnpm build:vinext` 후 `pnpm start:vinext`로 Workers 런타임에서 빌드 결과를 확인합니다.
-- `pnpm exec cf auth login`으로 로그인한 뒤 `pnpm deploy:vinext`로 기존 `chanho-blog-preview`를 갱신합니다. 새 Worker에 처음 배포할 때는 `pnpm build:vinext` 후 `pnpm exec cf deploy --prebuilt --secrets-file .dev.vars`를 실행합니다. 이때 파일에는 배포할 `CONTACT_EMAIL` 하나만 넣습니다.
-- `pnpm exec playwright install chromium` 후 `pnpm test:workers`를 실행하면 공개 미리보기에서 한·일 페이지, 글 상세와 언어 전환, 404, CSP, 이메일 표시를 검사합니다. 공개 한국어 글이 한 편 이상 필요합니다.
+| 푸시 브랜치 | GitHub 환경 | Worker | 검증 주소 |
+| --- | --- | --- | --- |
+| `main` | `cloudflare-production` | `chanho-blog-production` | [운영](https://chanho.dev/ko) |
+| `feature/cloudflare-workers` | `cloudflare-preview` | `chanho-blog-preview` | [미리보기](https://chanho-blog-preview.kiss-yagni-dry.workers.dev/ko) |
 
-Worker는 원격 콘텐츠 캐시에 KV를 사용합니다. 이메일 조회는 IP별 60초당 5회로 제한합니다. 이 제한은 자동 수집을 완전히 차단하지 않습니다. 운영 Netlify 빌드와 메일 수신 설정은 별도로 유지합니다.
+각 환경은 표에 지정된 브랜치만 허용합니다. 환경별 `CLOUDFLARE_ACCOUNT_ID`와 해당 Worker 하나에만 Workers Editor 권한이 있는 `CLOUDFLARE_API_TOKEN`을 배포 단계에 전달합니다. 콘텐츠용 KV와 이메일 조회 제한도 환경별로 분리합니다.
 
-### GitHub Actions 자동 배포
+배포 직전에 브랜치의 최신 커밋과 빌드 대상 이름을 확인합니다. 검증한 빌드에서 새 Worker 버전을 만들고 태그와 커밋이 모두 일치하는 버전만 활성화합니다. 도메인과 라우트는 배포 과정에서 수정하지 않습니다. 배포 후 `pnpm test:workers`가 응답의 `X-Worker-Tag`와 한·일 페이지, 번역 전환, 404, CSP, 이메일 표시를 확인합니다. 미리보기는 `noindex`를 적용하고 운영에서는 정상 페이지의 색인 허용과 `www` 리디렉션도 검사합니다.
 
-[Workers 워크플로](./.github/workflows/cloudflare-workers.yml)는 `main`, `develop`, `feature/cloudflare-workers` 대상 PR에서 린트, 포맷, 타입 검사, 단위 테스트, 의존성 보안 감사, Next.js 빌드와 브라우저 테스트, Workers 빌드와 배포 사전 검사를 실행합니다. PR에서는 배포하지 않습니다.
+[실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에서 실패한 단계를 확인하세요. 배포 후 검사 실패 시 자동 롤백은 수행하지 않습니다. [빌드와 검증 명령](./docs/commands.md#cloudflare-workers) 및 아래 복구 절차를 참고하세요.
 
-`chan-ok/blog`의 `feature/cloudflare-workers`에 푸시하면 같은 검사를 통과한 빌드 결과를 `chanho-blog-preview`에 배포합니다. 배포 직전에 브랜치의 최신 커밋과 대상 Worker를 확인합니다. 배포 후 `pnpm test:workers`가 각 페이지의 `X-Worker-Tag`를 확인합니다. 이전 버전이 응답하면 검사를 시작한 시점부터 최대 90초 동안 재시도합니다.
+### Netlify로 복구하기
 
-GitHub의 `cloudflare-preview` 환경에는 배포 브랜치로 `feature/cloudflare-workers`만 허용합니다. 환경 비밀값 `CLOUDFLARE_ACCOUNT_ID`와 `CLOUDFLARE_API_TOKEN`은 배포 명령에만 전달합니다. 토큰을 교체할 때는 `chanho-blog-preview`에만 Workers Editor 권한을 부여합니다. 기존 `CONTACT_EMAIL`은 Cloudflare에 보관합니다.
-
-[Actions 실행 기록](https://github.com/chan-ok/blog/actions/workflows/cloudflare-workers.yml)에서 실패한 단계를 확인할 수 있습니다. 배포 후 검사 실패 시 자동 롤백은 수행하지 않습니다. 수정 후 전용 브랜치에 푸시하거나 최신 커밋의 전체 작업을 다시 실행하세요.
+1. [Netlify 원본](https://chanho-dev-blog.netlify.app/ko)과 일본어 페이지가 정상적으로 열리는지 확인합니다. 필요한 경우 Netlify에서 직전 정상 배포를 다시 게시합니다.
+2. Cloudflare의 `chanho.dev` 영역에서 `chanho-blog-production`에 연결된 `www.chanho.dev/*`, `chanho.dev/*` 두 Worker 경로만 제거합니다. 프록시된 A·AAAA 레코드와 Amazon SES의 MX 레코드는 그대로 둡니다.
+3. `https://chanho.dev/ko`와 `/ja`에서 Netlify 응답과 `www`의 301 이동을 확인합니다. 이 상태에서는 Workers 배포 후 운영 검증이 실패합니다.
+4. 복구한 Worker 버전을 확인한 다음 위 두 경로를 다시 연결하고 `WORKER_URL=https://chanho.dev pnpm test:workers`를 실행합니다.

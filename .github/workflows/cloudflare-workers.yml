@@ -1,23 +1,24 @@
-name: Cloudflare Workers preview
+name: Cloudflare Workers
 
 on:
   pull_request:
     branches: [main, develop, feature/cloudflare-workers]
   push:
-    branches: [feature/cloudflare-workers]
+    branches: [main, feature/cloudflare-workers]
 
 permissions:
   contents: read
 
 # 배포 중에는 후속 푸시가 실환경 검증을 중단하지 않도록 한다.
 concurrency:
-  group: workers-preview-${{ github.ref }}
+  group: workers-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   HUSKY: '0'
   NEXT_TELEMETRY_DISABLED: '1'
   CF_SEND_TELEMETRY: 'false'
+  WORKER_TARGET: ${{ (github.ref == 'refs/heads/main' || github.base_ref == 'main') && 'production' || 'preview' }}
 
 jobs:
   verify:
@@ -41,7 +42,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test:browser
       - run: pnpm build:vinext
-      - run: pnpm exec cf deploy --prebuilt --dry-run
+      - run: pnpm exec cf workers versions create --prebuilt --dry-run
       - name: Save verified Worker and assets
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -55,10 +56,14 @@ jobs:
 
   deploy:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/cloudflare-workers' && github.repository == 'chan-ok/blog'
+    if: >-
+      github.event_name == 'push' && github.repository == 'chan-ok/blog' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/cloudflare-workers')
+    env:
+      WORKER_URL: ${{ github.ref == 'refs/heads/main' && 'https://chanho.dev' || 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev' }}
     environment:
-      name: cloudflare-preview
-      url: https://chanho-blog-preview.kiss-yagni-dry.workers.dev
+      name: ${{ github.ref == 'refs/heads/main' && 'cloudflare-production' || 'cloudflare-preview' }}
+      url: ${{ env.WORKER_URL }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -75,13 +80,15 @@ jobs:
         with:
           name: worker-output
           path: .cloudflare/output/
-      - name: Check branch head and preview target
+      - name: Check branch head and deployment target
         run: |
           test "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
-          jq -e '
-            .name == "chanho-blog-preview" and .workersDev != false and
+          worker="chanho-blog-$WORKER_TARGET"
+          jq -e --arg worker "$worker" '
+            .name == $worker and
             (.domains | length == 0) and (.triggers | length == 0)
           ' .cloudflare/output/v1/workers/default/worker.config.json
+          echo "WORKER_NAME=$worker" >> "$GITHUB_ENV"
           echo "WORKER_TAG=${GITHUB_SHA:0:12}-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
       - name: Deploy verified output
         env:
@@ -89,7 +96,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
-          : "${CLOUDFLARE_API_TOKEN:?Missing preview deployment token}"
-          ./node_modules/.bin/cf deploy --prebuilt --tag "$WORKER_TAG" --message "$GITHUB_SHA"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Worker deployment token}"
+          # DNS와 Worker 경로는 그대로 두고 이번 실행에서 올린 버전에만 트래픽을 보낸다.
+          ./node_modules/.bin/cf workers versions create --prebuilt --tag "$WORKER_TAG" --message "$GITHUB_SHA"
+          versions=$(./node_modules/.bin/cf workers versions list --worker "$WORKER_NAME" |
+            jq -ec --arg tag "$WORKER_TAG" --arg sha "$GITHUB_SHA" '
+              map(select(.annotations["workers/tag"] == $tag and .annotations["workers/message"] == $sha)) |
+              if length == 1 then [{version_id: .[0].id, percentage: 100}]
+              else error("Expected exactly one matching Worker version") end
+            ')
+          ./node_modules/.bin/cf workers deployments create --worker "$WORKER_NAME" --strategy percentage --versions "$versions"
       - name: Verify deployed revision in Chromium
         run: pnpm test:workers
