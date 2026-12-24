@@ -1,6 +1,7 @@
-import { z } from 'zod/v4';
+import type { z } from 'zod/v4';
+
 import type ko from './locales/ko.json';
-import { LocaleSchema, TranslationResourceSchema } from './schema';
+import type { LocaleSchema, TranslationResourceSchema } from './schema';
 
 // 중첩 키를 평탄화하는 유틸리티 타입
 type FlattenKeys<T, Prefix extends string = ''> = T extends object

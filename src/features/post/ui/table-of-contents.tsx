@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+'use client';
 
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-interface Heading {
-  id: string;
-  text: string;
-  level: number;
-}
+import type { Heading } from '@/features/post/model/heading';
 
 interface TableOfContentsProps {
   headings: Heading[];

@@ -1,112 +1,66 @@
-/** 사이트 기본 정보 */
+import type { Metadata } from 'next';
+
+import type { LocaleType } from '@/shared/locale/types';
+
+import { POST_ROOT } from './content-source';
+import { resolveContentUrl } from './content-url';
+
+const SITE_URL = 'https://chanho.dev';
 const SITE_NAME = 'chanho.kim';
-const SITE_URL = 'https://chan-ok.com';
-const DEFAULT_IMAGE = `${SITE_URL}/og-default.png`;
 
-/**
- * TanStack Router head() 반환값에서 meta 배열로 사용할 타입.
- * RouteMatchExtensions.meta는 React.JSX.IntrinsicElements['meta'] 배열을 기대하지만
- * 런타임의 headContentUtils는 { title } / { name, content } / { property, content } 형식을 처리한다.
- */
-type MetaTag = ({ title: string } & Record<string, unknown>) | React.JSX.IntrinsicElements['meta'];
-
-/** 페이지별 메타태그 생성 옵션 */
-export interface MetaOptions {
-  /** 페이지 제목 (탭 타이틀 및 og:title) */
-  title: string;
-  /** 페이지 설명 */
-  description: string;
-  /** OG 이미지 URL (절대 URL) */
-  image?: string;
-  /** OG 콘텐츠 타입 */
-  type?: 'website' | 'article';
-  /** 페이지 로케일 (e.g. 'ko', 'ja') */
-  locale?: string;
-  /** 포스트 발행 일시 (ISO 8601) */
-  publishedTime?: string;
-  /** 포스트 태그 목록 */
+interface ArticleInfo {
+  title?: string;
   tags?: string[];
-  /** canonical 경로 (e.g. '/ko/posts/my-post') */
-  path?: string;
+  createdAt?: Date;
+  summary?: string;
+  thumbnail?: string;
 }
 
-/**
- * 페이지별 메타태그 배열을 생성한다.
- * TanStack Router route의 `head()` 옵션에서 meta 필드로 전달한다.
- *
- * 반환 타입은 TanStack Router의 RouteMatchExtensions.meta와 호환되도록
- * React.JSX.IntrinsicElements['meta']로 캐스팅한다.
- */
-export function buildMeta(options: MetaOptions): React.JSX.IntrinsicElements['meta'][] {
-  const {
+export function buildMeta(
+  locale: LocaleType,
+  path: string,
+  title: string,
+  description: string,
+  article?: ArticleInfo
+): Metadata {
+  const url = SITE_URL + path;
+  const images = [
+    (article?.thumbnail && resolveContentUrl(article.thumbnail, POST_ROOT)) ||
+      `${SITE_URL}/image/git-profile.png`,
+  ];
+  return {
     title,
     description,
-    image = DEFAULT_IMAGE,
-    type = 'website',
-    locale = 'ko',
-    publishedTime,
-    tags = [],
-    path,
-  } = options;
-
-  const canonicalUrl = path ? `${SITE_URL}${path}` : SITE_URL;
-
-  const meta: MetaTag[] = [
-    // 페이지 제목: headContentUtils가 { title } 형식을 인식하여 <title> 태그로 렌더링
-    { title },
-    // 기본 메타
-    { name: 'description', content: description },
-
-    // Open Graph 기본
-    { property: 'og:site_name', content: SITE_NAME },
-    { property: 'og:title', content: title },
-    { property: 'og:description', content: description },
-    { property: 'og:type', content: type },
-    { property: 'og:image', content: image },
-    { property: 'og:url', content: canonicalUrl },
-    { property: 'og:locale', content: localeToOgLocale(locale) },
-
-    // Twitter Card
-    { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: title },
-    { name: 'twitter:description', content: description },
-    { name: 'twitter:image', content: image },
-  ];
-
-  // 아티클 전용 메타태그 (포스트 상세 페이지)
-  if (type === 'article' && publishedTime) {
-    meta.push({ property: 'article:published_time', content: publishedTime });
-  }
-
-  if (type === 'article' && tags.length > 0) {
-    tags.forEach((tag) => {
-      meta.push({ property: 'article:tag', content: tag });
-    });
-  }
-
-  // 런타임 호환성을 위해 캐스팅:
-  // TanStack Router headContentUtils는 런타임에 { title }, { name }, { property } 형식을 모두 처리한다
-  return meta as React.JSX.IntrinsicElements['meta'][];
-}
-
-/**
- * 로케일 코드를 Open Graph locale 형식으로 변환한다.
- * (예: 'ko' → 'ko_KR', 'ja' → 'ja_JP')
- */
-function localeToOgLocale(locale: string): string {
-  const map: Record<string, string> = {
-    ko: 'ko_KR',
-    ja: 'ja_JP',
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: SITE_NAME,
+      locale: locale === 'ja' ? 'ja_JP' : 'ko_KR',
+      images,
+      ...(article
+        ? {
+            type: 'article' as const,
+            publishedTime: article.createdAt?.toISOString(),
+            tags: article.tags,
+          }
+        : { type: 'website' as const }),
+    },
+    twitter: { card: 'summary_large_image', title, description, images },
   };
-  return map[locale] ?? locale;
 }
 
-/**
- * canonical link 태그를 생성한다.
- * TanStack Router route의 `head()` 옵션에서 links 필드로 전달한다.
- */
-export function buildCanonicalLink(path: string): React.JSX.IntrinsicElements['link'][] {
-  return [{ rel: 'canonical', href: `${SITE_URL}${path}` }];
+export function postHref(locale: LocaleType, slug: string[]) {
+  return `/${locale}/posts/${slug.map(encodeURIComponent).join('/')}`;
+}
+
+export function buildPostMetadata(locale: LocaleType, slug: string[], article: ArticleInfo) {
+  const title = article.title ? `${article.title} | ${SITE_NAME}` : SITE_NAME;
+  const description =
+    article.summary ??
+    (article.tags?.length ? `${article.tags.join(', ')} - ${SITE_NAME}` : SITE_NAME);
+  return buildMeta(locale, postHref(locale, slug), title, description, article);
 }
 
 /**

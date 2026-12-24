@@ -1,4 +1,4 @@
-import type { Frontmatter } from '@/entities/markdown/model/model.schema';
+import type { Frontmatter } from '@/entities/markdown/model/frontmatter.schema';
 
 const NON_PUBLIC_TAGS = new Set(['test', 'draft']);
 

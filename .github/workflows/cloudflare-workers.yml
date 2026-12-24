@@ -1,0 +1,110 @@
+name: Cloudflare Workers
+
+on:
+  pull_request:
+    branches: [main, develop, feature/cloudflare-workers]
+  push:
+    branches: [main, feature/cloudflare-workers]
+
+permissions:
+  contents: read
+
+# 배포 중에는 후속 푸시가 실환경 검증을 중단하지 않도록 한다.
+concurrency:
+  group: workers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  HUSKY: '0'
+  NEXT_TELEMETRY_DISABLED: '1'
+  CF_SEND_TELEMETRY: 'false'
+  WORKER_TARGET: ${{ (github.ref == 'refs/heads/main' || github.base_ref == 'main') && 'production' || 'preview' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint:error
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test:once
+      - run: pnpm audit --audit-level=low
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:browser
+      - run: pnpm build:vinext
+      - run: pnpm exec cf workers versions create --prebuilt --dry-run
+      - name: Save verified Worker and assets
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worker-output
+          path: .cloudflare/output/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  deploy:
+    needs: verify
+    if: >-
+      github.event_name == 'push' && github.repository == 'chan-ok/blog' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/cloudflare-workers')
+    env:
+      WORKER_URL: ${{ github.ref == 'refs/heads/main' && 'https://chanho.dev' || 'https://chanho-blog-preview.kiss-yagni-dry.workers.dev' }}
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'cloudflare-production' || 'cloudflare-preview' }}
+      url: ${{ env.WORKER_URL }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: worker-output
+          path: .cloudflare/output/
+      - name: Check branch head and deployment target
+        run: |
+          test "$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          worker="chanho-blog-$WORKER_TARGET"
+          jq -e --arg worker "$worker" '
+            .name == $worker and
+            (.domains | length == 0) and (.triggers | length == 0)
+          ' .cloudflare/output/v1/workers/default/worker.config.json
+          echo "WORKER_NAME=$worker" >> "$GITHUB_ENV"
+          echo "WORKER_TAG=${GITHUB_SHA:0:12}-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+      - name: Deploy verified output
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Worker deployment token}"
+          # DNS와 Worker 경로는 그대로 두고 이번 실행에서 올린 버전에만 트래픽을 보낸다.
+          ./node_modules/.bin/cf workers versions create --prebuilt --tag "$WORKER_TAG" --message "$GITHUB_SHA"
+          versions=$(./node_modules/.bin/cf workers versions list --worker "$WORKER_NAME" |
+            jq -ec --arg tag "$WORKER_TAG" --arg sha "$GITHUB_SHA" '
+              map(select(.annotations["workers/tag"] == $tag and .annotations["workers/message"] == $sha)) |
+              if length == 1 then [{version_id: .[0].id, percentage: 100}]
+              else error("Expected exactly one matching Worker version") end
+            ')
+          ./node_modules/.bin/cf workers deployments create --worker "$WORKER_NAME" --strategy percentage --versions "$versions"
+      - name: Verify deployed revision in Chromium
+        run: pnpm test:workers

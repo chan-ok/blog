@@ -1,6 +1,7 @@
-import React, { useState, useRef } from 'react';
+'use client';
 
 import { Copy, Check } from 'lucide-react';
+import React, { useState, useRef } from 'react';
 
 interface CodeBlockProps {
   children: React.ReactNode;

@@ -7,11 +7,11 @@ export interface ErrorPageProps {
   title?: string;
   description?: string;
   onRetry?: () => void;
-  onGoHome: () => void;
+  homeHref: string;
 }
 
 // 각 에러 코드별 기본 메시지
-const defaultMessages = {
+const DEFAULT_MESSAGES = {
   404: {
     title: 'Page Not Found',
     description: "The page you're looking for doesn't exist or has been moved.",
@@ -26,7 +26,7 @@ const defaultMessages = {
   },
 } as const;
 
-export function ErrorPage({ statusCode, title, description, onRetry, onGoHome }: ErrorPageProps) {
+export function ErrorPage({ statusCode, title, description, onRetry, homeHref }: ErrorPageProps) {
   const { t } = useTranslation();
 
   // i18n 키 매핑
@@ -46,9 +46,9 @@ export function ErrorPage({ statusCode, title, description, onRetry, onGoHome }:
   };
 
   // title과 description 우선순위: props > i18n > 기본값
-  const displayTitle = title || t(i18nKeys[statusCode].title, defaultMessages[statusCode].title);
+  const displayTitle = title || t(i18nKeys[statusCode].title, DEFAULT_MESSAGES[statusCode].title);
   const displayDescription =
-    description || t(i18nKeys[statusCode].description, defaultMessages[statusCode].description);
+    description || t(i18nKeys[statusCode].description, DEFAULT_MESSAGES[statusCode].description);
 
   return (
     <div
@@ -76,7 +76,12 @@ export function ErrorPage({ statusCode, title, description, onRetry, onGoHome }:
 
       {/* 버튼 영역 */}
       <div className="flex flex-wrap items-center justify-center gap-4 mt-4">
-        <Button variant="primary" onClick={onGoHome} aria-label={t('error.goHome', 'Go Home')}>
+        <Button
+          variant="primary"
+          render={<a href={homeHref} />}
+          nativeButton={false}
+          aria-label={t('error.goHome', 'Go Home')}
+        >
           {t('error.goHome', 'Go Home')}
         </Button>
 

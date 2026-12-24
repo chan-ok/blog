@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Frontmatter } from '@/entities/markdown/model/model.schema';
+import type { Frontmatter } from '@/entities/markdown/model/frontmatter.schema';
 
 import { getPosts } from './get-posts';
 
@@ -42,7 +42,7 @@ describe('getPosts visibility', () => {
   });
 
   it('removes unpublished, test, and draft posts in production before pagination', async () => {
-    vi.stubEnv('PROD', true);
+    vi.stubEnv('NODE_ENV', 'production');
     mockIndexResponse([
       createPost('Public'),
       createPost('Unpublished', {
@@ -66,7 +66,7 @@ describe('getPosts visibility', () => {
   });
 
   it('keeps published test and draft posts in development lists', async () => {
-    vi.stubEnv('PROD', false);
+    vi.stubEnv('NODE_ENV', 'development');
     mockIndexResponse([
       createPost('Test', { tags: ['test'] }),
       createPost('Draft', { tags: ['draft'] }),
@@ -85,7 +85,7 @@ describe('getPosts visibility', () => {
     await getPosts({ locale: 'ko', page: 0, size: 10 });
 
     expect(fetch).toHaveBeenCalledWith(
-      'https://raw.example.test/content/ko/index.json',
+      'https://raw.githubusercontent.com/chan-ok/blog-content/main/ko/index.json',
       expect.objectContaining({ credentials: 'omit' })
     );
   });
@@ -97,9 +97,53 @@ describe('getPosts visibility', () => {
       }),
     ]);
 
-    const result = await getPosts({ locale: 'ko', page: 0, size: 10 });
+    await expect(getPosts({ locale: 'ko' })).rejects.toThrow(/./);
+  });
 
-    expect(result).toEqual({ posts: [], total: 0, page: 0, size: 10 });
+  it.each([
+    ['a 156-character file name', ['x'.repeat(156)]],
+    ['19 path segments', [...Array<string>(18).fill('a'), 'last']],
+  ])('lists %s that the detail route can open', async (_label, path) => {
+    mockIndexResponse([createPost('Edge', { path })]);
+
+    await expect(getPosts({ locale: 'ko' })).resolves.toMatchObject({ total: 1 });
+  });
+
+  // 상세 라우트는 `{locale}/{path}.mdx` 전체에 같은 제한을 적용한다. 목록이 이를 통과시키면 링크가 404가 된다.
+  it.each([
+    ['a 157-character file name', ['x'.repeat(157)]],
+    ['20 path segments', [...Array<string>(19).fill('a'), 'last']],
+    ['a path longer than 512 characters', Array<string>(4).fill('x'.repeat(150))],
+    ['a literal percent escape', ['part%201']],
+  ])('rejects %s that the detail route cannot open', async (_label, path) => {
+    mockIndexResponse([createPost('Edge', { path })]);
+
+    await expect(getPosts({ locale: 'ko' })).rejects.toThrow(/detail route/);
+  });
+
+  it.each(['http', 'network', 'json', 'empty body'])('rejects %s failure', async (failure) => {
+    if (failure === 'network') vi.mocked(fetch).mockRejectedValue(new Error('network'));
+    else
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(failure === 'json' ? '{' : '', { status: failure === 'http' ? 503 : 200 })
+      );
+    await expect(getPosts({ locale: 'ko' })).rejects.toThrow(/./);
+  });
+
+  it('uses the fixed content root when the legacy client variable is missing', async () => {
+    vi.stubEnv('VITE_GIT_RAW_URL', '');
+    mockIndexResponse([]);
+    await expect(getPosts({ locale: 'ja' })).resolves.toMatchObject({ total: 0 });
+  });
+
+  it('returns a valid empty index as empty success', async () => {
+    mockIndexResponse([]);
+    await expect(getPosts({ locale: 'ko' })).resolves.toEqual({
+      posts: [],
+      total: 0,
+      page: 0,
+      size: 10,
+    });
   });
 
   it('drops unsafe thumbnails instead of forwarding them to the browser', async () => {
@@ -113,15 +157,6 @@ describe('getPosts visibility', () => {
   it('rejects an oversized post index before JSON parsing', async () => {
     mockIndexResponse([], 200, 2 * 1024 * 1024 + 1);
 
-    await expect(getPosts({ locale: 'ko', page: 0, size: 10 })).resolves.toEqual({
-      posts: [],
-      total: 0,
-      page: 0,
-      size: 10,
-    });
-    expect(console.error).toHaveBeenCalledWith(
-      'Failed to fetch posts:',
-      expect.objectContaining({ message: expect.stringMatching(/size limit/i) })
-    );
+    await expect(getPosts({ locale: 'ko' })).rejects.toThrow(/size limit/i);
   });
 });

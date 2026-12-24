@@ -6,7 +6,7 @@
 .pnp.*
 package-lock.json
 
-# vite
+# legacy build
 /dist
 
 # production
@@ -56,9 +56,8 @@ deno.lock
 # git worktrees
 .worktrees/
 
-# tanstack
-.tanstack/
-**/routeTree.gen.ts
+# Next.js generated declarations
+next-env.d.ts
 
 AGENTS.md
 .mcp.json
@@ -74,3 +73,7 @@ AGENTS.md
 .pi-edit-worktrees/
 
 .pi-subagents/
+.vinext/
+.cloudflare/
+
+.dev.vars*

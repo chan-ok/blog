@@ -1,7 +1,9 @@
-import { useEffect, useId, useState } from 'react';
-import DOMPurify from 'dompurify';
+'use client';
 
+import DOMPurify from 'dompurify';
 import type { MermaidConfig } from 'mermaid';
+import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface MermaidDiagramProps {
   code: string;
@@ -13,11 +15,15 @@ export const MERMAID_CONFIG: MermaidConfig = {
   startOnLoad: false,
   theme: 'neutral',
   securityLevel: 'strict',
+  htmlLabels: false,
+  flowchart: { htmlLabels: false },
   suppressErrorRendering: true,
   maxEdges: 500,
   maxTextSize: 50_000,
   secure: [
     'secure',
+    'htmlLabels',
+    'flowchart',
     'securityLevel',
     'startOnLoad',
     'suppressErrorRendering',
@@ -32,8 +38,9 @@ export const MERMAID_CONFIG: MermaidConfig = {
   ],
 };
 
+// Permit named keyframes used by Mermaid; their declarations still pass every URL/token check.
 const UNSAFE_CSS_TOKEN =
-  /(?:@|\\|expression\s*\(|behavior\s*:|-moz-binding|(?:image|image-set|src)\s*\()/iu;
+  /(?:@(?!keyframes\s+[a-z_][\w-]*\s*\{)|\\|expression\s*\(|behavior\s*:|-moz-binding|(?:image|image-set|src)\s*\()/iu;
 const CSS_URL = /url\s*\(([^)]*)\)/giu;
 
 export function isSafeMermaidCss(css: string): boolean {
@@ -78,7 +85,8 @@ export function hardenMermaidSvg(svg: string): string {
     }
 
     for (const attribute of Array.from(element.attributes)) {
-      if (/url\s*\(/iu.test(attribute.value) && !isSafeMermaidCss(attribute.value)) {
+      // CSS escapes can hide a resource function from the literal URL check.
+      if (/(?:\\|url\s*\()/iu.test(attribute.value) && !isSafeMermaidCss(attribute.value)) {
         element.removeAttribute(attribute.name);
       }
     }
@@ -91,17 +99,18 @@ export function sanitizeMermaidSvg(renderedSvg: string): string {
   const sanitizedSvg = DOMPurify.sanitize(renderedSvg, {
     USE_PROFILES: { svg: true, svgFilters: true },
     FORBID_TAGS: ['foreignObject', 'script'],
-    ALLOWED_URI_REGEXP: /^#[A-Za-z_][\w:.-]*$/u,
   });
 
+  // Restrict URL attributes in hardening; a global URI regexp also strips SVG geometry.
   return hardenMermaidSvg(String(sanitizedSvg));
 }
 
 export default function MermaidDiagram({ code }: MermaidDiagramProps) {
+  const { t } = useTranslation();
   // 상태: 렌더링된 SVG, 로딩, 에러
   const [svg, setSvg] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string>('');
+  const [error, setError] = useState(false);
 
   // 파생 값: 고유 ID
   const id = useId();
@@ -114,7 +123,7 @@ export default function MermaidDiagram({ code }: MermaidDiagramProps) {
     const renderDiagram = async () => {
       try {
         setIsLoading(true);
-        setError('');
+        setError(false);
 
         // lazy import: mermaid 패키지 동적 로드
         const mermaidModule: MermaidModule = await import('mermaid');
@@ -132,11 +141,10 @@ export default function MermaidDiagram({ code }: MermaidDiagramProps) {
 
         // SVG 출력을 DOMPurify와 URL/CSS 경계로 sanitize (XSS 방지)
         setSvg(sanitizeMermaidSvg(renderedSvg));
-      } catch (err) {
+      } catch {
         if (cancelled) return;
 
-        const errorMessage = err instanceof Error ? err.message : 'Unknown error';
-        setError(`Failed to render Mermaid diagram: ${errorMessage}`);
+        setError(true);
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -157,7 +165,7 @@ export default function MermaidDiagram({ code }: MermaidDiagramProps) {
       <div className="mb-6 flex min-h-50 items-center justify-center rounded-md border border-rule bg-bg2 p-8">
         <div className="flex items-center gap-3">
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-rule border-t-accent" />
-          <span className="font-mono text-sm text-ink3">Loading diagram...</span>
+          <span className="font-mono text-sm text-ink3">{t('mermaid.loading')}</span>
         </div>
       </div>
     );
@@ -168,13 +176,15 @@ export default function MermaidDiagram({ code }: MermaidDiagramProps) {
     return (
       <div className="mb-6 overflow-hidden rounded-md border border-accent bg-accent-soft">
         <div className="border-b border-accent px-4 py-2">
-          <span className="font-mono text-sm font-medium text-accent-strong">Mermaid Error</span>
+          <span className="font-mono text-sm font-medium text-accent-strong">
+            {t('mermaid.errorTitle')}
+          </span>
         </div>
         <div className="p-4">
-          <p className="mb-4 font-mono text-sm text-ink2">{error}</p>
+          <p className="mb-4 font-mono text-sm text-ink2">{t('mermaid.errorDescription')}</p>
           <details className="group">
             <summary className="mb-2 cursor-pointer font-mono text-sm text-ink3 transition-colors hover:text-ink">
-              Show source code
+              {t('mermaid.showSource')}
             </summary>
             <pre className="overflow-x-auto rounded-md border border-rule bg-bg p-4 font-mono text-sm text-ink2">
               {code}

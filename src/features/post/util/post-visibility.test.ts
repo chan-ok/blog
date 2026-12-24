@@ -26,7 +26,7 @@ describe('isPostVisible', () => {
       [{ published: true, tags: ['test'] }, 'a test post'],
       [{ published: true, tags: ['draft'] }, 'a draft post'],
       [{ published: true, tags: ['react', 'test'] }, 'a post with a test tag among other tags'],
-    ])('hides %s', (frontmatter) => {
+    ])('hides %s', (frontmatter, _description) => {
       expect(isPostVisible(frontmatter, { isProduction: true, surface })).toBe(false);
     });
   });
