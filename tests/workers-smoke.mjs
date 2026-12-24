@@ -27,6 +27,7 @@ try {
   });
   const page = await browser.newPage({ baseURL });
   page.setDefaultTimeout(20_000);
+  page.setDefaultNavigationTimeout(45_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => {
@@ -43,9 +44,11 @@ try {
   async function navigate(path, redirect) {
     console.log('GET', path);
     for (;;) {
-      const response = await page.goto(path);
+      // 이미지나 외부 스크립트의 로드가 끝나기 전에 문서 응답부터 검사한다.
+      const response = await page.goto(path, { waitUntil: 'commit' });
       assert.ok(response, path);
       assertNoChallenge(response);
+      console.log(response.status(), response.url());
 
       const workerResponses = [response];
       if (redirect) {
@@ -77,6 +80,7 @@ try {
   async function check(path, status = 200, redirect) {
     const response = await navigate(redirect?.from ?? path, redirect);
     assert.equal(response.status(), status, path);
+    await page.waitForLoadState('domcontentloaded');
     const headers = response.headers();
     if (status === 200) assert.doesNotMatch(headers['x-robots-tag'] ?? '', /noindex/i);
     const nonce = headers['content-security-policy']?.match(/'nonce-([^']+)'/)?.[1];
@@ -101,7 +105,6 @@ try {
       );
     }
     await page.locator('main').first().waitFor({ state: 'visible' });
-    console.log(status, path);
     return html;
   }
 
@@ -163,7 +166,9 @@ try {
   assertNoChallenge(landing);
   assert.equal(landing.status(), 200, landing.url());
   if (expectedTag) assert.equal(landing.headers()['x-worker-tag'], expectedTag);
-  await page.waitForURL(status === 404 ? '/ja/posts' : translated);
+  await page.waitForURL(status === 404 ? '/ja/posts' : translated, {
+    waitUntil: 'domcontentloaded',
+  });
   assert.equal(await page.locator('html').getAttribute('lang'), 'ja');
   assert.deepEqual(errors, []);
   console.log('Workers smoke checks passed');
